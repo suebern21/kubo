@@ -117,7 +117,7 @@ namespace Kubo.Services
             {
                 if (collectGc)
                 {
-                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
                 }
                 NativeMethods.SetProcessWorkingSetSize(NativeMethods.GetCurrentProcess(), new IntPtr(-1), new IntPtr(-1));
             }

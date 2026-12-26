@@ -5,6 +5,8 @@ using System.IO.Pipes;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Windows.Interop;
+using System.Windows.Media;
 using Kubo.Native;
 
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -70,6 +72,9 @@ namespace Kubo
             {
                 return;
             }
+
+            // The graphics driver doubled the memory of an app that only draws small, brief windows.
+            RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
             var app = new App(requestedGroup, isSilent, clickPt.X, clickPt.Y);
             app.InitializeComponent();
