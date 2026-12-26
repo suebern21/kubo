@@ -1,0 +1,289 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using Kubo.Models;
+using Kubo.Native;
+
+namespace Kubo.Services
+{
+    public sealed class TaskbarHiderService : IDisposable
+    {
+        private const int VK_MENU = 0x12;
+
+        private readonly Func<KuboConfig> _getConfig;
+        private readonly Dispatcher _dispatcher;
+        private readonly HashSet<IntPtr> _hiddenHandles = new HashSet<IntPtr>();
+        private readonly DispatcherTimer _fallbackTimer;
+        private readonly DispatcherTimer _eventDebounceTimer;
+        private readonly DispatcherTimer _altSafetyTimer;
+        private readonly NativeMethods.WinEventDelegate _winEventProc;
+
+        private IntPtr _winEventHook = IntPtr.Zero;
+        private bool _altTabTempVisible;
+        private bool _syncInFlight;
+        private bool _disposed;
+
+        public TaskbarHiderService(Func<KuboConfig> getConfig, Dispatcher dispatcher)
+        {
+            _getConfig = getConfig;
+            _dispatcher = dispatcher;
+            _winEventProc = OnWinEvent;
+
+            _eventDebounceTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(180)
+            };
+            _eventDebounceTimer.Tick += (_, _) =>
+            {
+                _eventDebounceTimer.Stop();
+                TriggerSyncAsync();
+            };
+
+            _fallbackTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher)
+            {
+                Interval = TimeSpan.FromSeconds(8)
+            };
+            _fallbackTimer.Tick += (_, _) => TriggerSyncAsync();
+
+            _altSafetyTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(450)
+            };
+            _altSafetyTimer.Tick += AltSafetyTimer_Tick;
+        }
+
+        public void Start()
+        {
+            if (_winEventHook == IntPtr.Zero)
+            {
+                _winEventHook = NativeMethods.SetWinEventHook(
+                    NativeMethods.EVENT_OBJECT_DESTROY,
+                    NativeMethods.EVENT_OBJECT_SHOW,
+                    IntPtr.Zero,
+                    _winEventProc,
+                    0,
+                    0,
+                    NativeMethods.WINEVENT_OUTOFCONTEXT | NativeMethods.WINEVENT_SKIPOWNPROCESS);
+            }
+
+            TriggerSyncAsync();
+            _fallbackTimer.Start();
+        }
+
+        private void OnWinEvent(
+            IntPtr hWinEventHook,
+            uint eventType,
+            IntPtr hwnd,
+            int idObject,
+            int idChild,
+            uint dwEventThread,
+            uint dwmsEventTime)
+        {
+            if (_disposed || _altTabTempVisible || idObject != NativeMethods.OBJID_WINDOW || hwnd == IntPtr.Zero)
+                return;
+
+            if (eventType == NativeMethods.EVENT_OBJECT_SHOW ||
+                (eventType == NativeMethods.EVENT_OBJECT_DESTROY && _hiddenHandles.Contains(hwnd)))
+            {
+                if (!_eventDebounceTimer.IsEnabled)
+                {
+                    _eventDebounceTimer.Start();
+                }
+            }
+        }
+
+        public void StopAndRestoreAll()
+        {
+            _fallbackTimer.Stop();
+            _eventDebounceTimer.Stop();
+            _altSafetyTimer.Stop();
+            _altTabTempVisible = false;
+
+            if (_winEventHook != IntPtr.Zero)
+            {
+                NativeMethods.UnhookWinEvent(_winEventHook);
+                _winEventHook = IntPtr.Zero;
+            }
+
+            foreach (IntPtr hWnd in _hiddenHandles.ToList())
+            {
+                WindowService.ShowWindowInTaskbar(hWnd);
+            }
+            _hiddenHandles.Clear();
+        }
+
+        public void BeginAltTabTemporaryShow()
+        {
+            var cfg = _getConfig();
+            if (!cfg.KeepVisibleInAltTab || _hiddenHandles.Count == 0) return;
+
+            _altTabTempVisible = true;
+            foreach (IntPtr hWnd in _hiddenHandles.ToList())
+            {
+                if (NativeMethods.IsWindow(hWnd))
+                {
+                    WindowService.ShowWindowInTaskbar(hWnd);
+                }
+                else
+                {
+                    _hiddenHandles.Remove(hWnd);
+                }
+            }
+            _altSafetyTimer.Start();
+        }
+
+        public async void EndAltTabTemporaryShow()
+        {
+            try
+            {
+                if (!_altTabTempVisible) return;
+                _altSafetyTimer.Stop();
+
+                await Task.Delay(170);
+
+                if ((NativeMethods.GetAsyncKeyState(VK_MENU) & 0x8000) != 0)
+                {
+                    _altSafetyTimer.Start();
+                    return;
+                }
+
+                _altTabTempVisible = false;
+                TriggerSyncAsync();
+            }
+            catch (Exception ex)
+            {
+                KuboConfig.LogError("TaskbarHiderService.EndAltTabTemporaryShow", ex);
+            }
+        }
+
+        private void AltSafetyTimer_Tick(object? sender, EventArgs e)
+        {
+            if (!_altTabTempVisible)
+            {
+                _altSafetyTimer.Stop();
+                return;
+            }
+
+            if ((NativeMethods.GetAsyncKeyState(VK_MENU) & 0x8000) == 0)
+            {
+                _altSafetyTimer.Stop();
+                _altTabTempVisible = false;
+                TriggerSyncAsync();
+            }
+        }
+
+        public async void ScheduleBurstSync()
+        {
+            try
+            {
+                await Task.Delay(260);
+                TriggerSyncAsync();
+                await Task.Delay(600);
+                TriggerSyncAsync();
+                await Task.Delay(1000);
+                TriggerSyncAsync();
+            }
+            catch (Exception ex)
+            {
+                KuboConfig.LogError("TaskbarHiderService.ScheduleBurstSync", ex);
+            }
+        }
+
+        public void SyncHiddenWindows()
+        {
+            TriggerSyncAsync();
+        }
+
+        private async void TriggerSyncAsync()
+        {
+            if (_disposed || _altTabTempVisible || _syncInFlight) return;
+
+            var config = _getConfig();
+            var hiddenApps = config.Groups
+                .Where(g => g.HideFromTaskbarWhenOpen)
+                .SelectMany(g => g.Apps)
+                .Where(a => !WindowService.IsWebEntry(a))
+                .ToList();
+
+            if (hiddenApps.Count == 0)
+            {
+                if (_hiddenHandles.Count > 0)
+                {
+                    foreach (IntPtr h in _hiddenHandles.ToList())
+                    {
+                        WindowService.ShowWindowInTaskbar(h);
+                    }
+                    _hiddenHandles.Clear();
+                }
+                return;
+            }
+
+            _syncInFlight = true;
+            try
+            {
+                var shouldBeHidden = await Task.Run(() =>
+                {
+                    var openWindows = WindowService.GetOpenWindows();
+                    var matched = new HashSet<IntPtr>();
+                    var single = new List<RunningWindowInfo>(1);
+
+                    foreach (var win in openWindows)
+                    {
+                        single.Clear();
+                        single.Add(win);
+                        foreach (var app in hiddenApps)
+                        {
+                            if (WindowService.FindRunningWindow(app, single) != null)
+                            {
+                                matched.Add(win.Handle);
+                                break;
+                            }
+                        }
+                    }
+
+                    return matched;
+                });
+
+                if (_disposed || _altTabTempVisible) return;
+
+                foreach (IntPtr hWnd in shouldBeHidden)
+                {
+                    if (!_hiddenHandles.Contains(hWnd) && WindowService.HideWindowFromTaskbar(hWnd))
+                    {
+                        _hiddenHandles.Add(hWnd);
+                    }
+                }
+
+                foreach (IntPtr prev in _hiddenHandles.ToList())
+                {
+                    if (!NativeMethods.IsWindow(prev))
+                    {
+                        _hiddenHandles.Remove(prev);
+                    }
+                    else if (!shouldBeHidden.Contains(prev))
+                    {
+                        WindowService.ShowWindowInTaskbar(prev);
+                        _hiddenHandles.Remove(prev);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                KuboConfig.LogError("TaskbarHiderService.TriggerSyncAsync", ex);
+            }
+            finally
+            {
+                _syncInFlight = false;
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            StopAndRestoreAll();
+        }
+    }
+}

@@ -1,0 +1,125 @@
+<Window x:Class="Kubo.UI.EditAppDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        Width="440"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Topmost="False"
+        KeyDown="Window_KeyDown"
+        FontFamily="Segoe UI">
+
+    <Grid x:Name="CardContainer" Margin="18" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <ScaleTransform x:Name="CardScale" ScaleX="0.95" ScaleY="0.95"/>
+        </Grid.RenderTransform>
+
+        <Border Background="#F8161923" CornerRadius="16" IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.55" Color="#000000"/>
+            </Border.Effect>
+        </Border>
+
+        <Border x:Name="Card"
+                Background="#F8161923"
+                BorderBrush="#3D3168"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="22,20,22,20">
+            <StackPanel>
+                <TextBlock Text="Editar programa" FontSize="16" FontWeight="SemiBold" Foreground="White" Margin="0,0,0,4"/>
+                <TextBlock x:Name="OriginalNameText" Text="" FontSize="11.5" Foreground="#8A96B0" Margin="0,0,0,14"/>
+
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="62" Height="62" CornerRadius="14" Background="#10131C" BorderBrush="#2C334A" BorderThickness="1" Margin="0,0,14,0">
+                        <Image x:Name="AppIconPreview" Width="44" Height="44" RenderOptions.BitmapScalingMode="Fant" UseLayoutRounding="True"/>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="Icono" FontSize="12.5" FontWeight="SemiBold" Foreground="#E2E8F0" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Galería" Click="PickIconBtn_Click" Cursor="Hand" Margin="0,0,6,0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" Background="#23283B" BorderBrush="#333C56" BorderThickness="1" CornerRadius="8" Padding="12,6">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="White" TextElement.FontSize="12"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#2D344C"/>
+                                                <Setter TargetName="b" Property="BorderBrush" Value="#7C3AED"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+
+                            <Button Content="Original" Click="ResetIconBtn_Click" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" Background="#1B1F2E" BorderBrush="#2C334A" BorderThickness="1" CornerRadius="8" Padding="12,6">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="#CBD5E1" TextElement.FontSize="12"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#262C40"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="Nombre" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,6"/>
+                <Border Background="#181C28" BorderBrush="#2E364D" BorderThickness="1" CornerRadius="9" Padding="10,7" Margin="0,0,0,10">
+                    <TextBox x:Name="NameBox" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" FontSize="13.5"/>
+                </Border>
+
+                <TextBlock x:Name="PathInfoText" Text="" FontSize="11" Foreground="#7A86A0" TextTrimming="CharacterEllipsis" Margin="2,0,2,18"/>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancelar" Click="CancelBtn_Click" Cursor="Hand" Margin="0,0,8,0">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="b" Background="#1F2433" BorderBrush="#2E364D" BorderThickness="1" CornerRadius="9" Padding="15,8">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="#CBD5E1" TextElement.FontSize="13"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="b" Property="Background" Value="#2A3145"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                    <Button Content="Guardar" Click="SaveBtn_Click" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="b" Background="#7C3AED" CornerRadius="9" Padding="17,8">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="White" TextElement.FontWeight="SemiBold" TextElement.FontSize="13"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="b" Property="Background" Value="#8B5CF6"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

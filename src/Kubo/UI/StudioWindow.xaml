@@ -1,0 +1,547 @@
+<Window x:Class="Kubo.UI.StudioWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Kubo Studio"
+        Icon="pack://application:,,,/Assets/kubo.ico"
+        Width="980"
+        Height="750"
+        MinWidth="840"
+        MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F1118"
+        Foreground="White"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <Style TargetType="Button" x:Key="PrimaryBtn">
+            <Setter Property="Background" Value="#7C3AED"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" x:Name="b">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#8B5CF6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="PinBtn">
+            <Setter Property="Background" Value="#0F766E"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}" x:Name="b">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#14B8A6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="GhostBtn">
+            <Setter Property="Background" Value="#1B1F2E"/>
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="BorderBrush" Value="#2A3147"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}" x:Name="b">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#252B3F"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#3E4766"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="CompactSegBtn">
+            <Setter Property="Background" Value="#1B1F2E"/>
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="BorderBrush" Value="#2A3147"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="11,6"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}" x:Name="b">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="#7C3AED"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="PresetBtn">
+            <Setter Property="Background" Value="#1A1F2E"/>
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="BorderBrush" Value="#2B3248"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Margin" Value="0,0,7,0"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="13" Padding="{TemplateBinding Padding}" x:Name="b">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#2A3148"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#7C3AED"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="DangerBtn">
+            <Setter Property="Background" Value="#26151D"/>
+            <Setter Property="Foreground" Value="#FCA5A5"/>
+            <Setter Property="BorderBrush" Value="#4C1D2D"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}" x:Name="b">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#3E1927"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox" x:Key="DarkBox">
+            <Setter Property="Background" Value="#181B26"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="BorderBrush" Value="#2C334A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#7C3AED"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="272"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="#141722" BorderBrush="#222738" BorderThickness="0,0,1,0" Padding="16">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="2,2,2,16">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/Assets/kubo_logo.png"
+                               Width="32"
+                               Height="32"
+                               Margin="0,0,10,0"
+                               RenderOptions.BitmapScalingMode="Fant"
+                               UseLayoutRounding="True"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="KUBO STUDIO" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="v1.1.1" FontSize="11" Foreground="#8A96B0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border DockPanel.Dock="Bottom" Background="#191D2B" BorderBrush="#262D42" BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,12,0,0">
+                    <StackPanel>
+                        <CheckBox x:Name="HoverCheck"
+                                  Style="{StaticResource ModernToggleSwitch}"
+                                  Content="Abrir al pasar el mouse"
+                                  Margin="0,0,0,10"
+                                  Checked="GlobalSetting_Changed"
+                                  Unchecked="GlobalSetting_Changed"/>
+                        <CheckBox x:Name="AutoCloseCheck"
+                                  Style="{StaticResource ModernToggleSwitch}"
+                                  Content="Cerrar al alejar el mouse"
+                                  Margin="0,0,0,10"
+                                  Checked="GlobalSetting_Changed"
+                                  Unchecked="GlobalSetting_Changed"/>
+                        <CheckBox x:Name="ShowLabelsCheck"
+                                  Style="{StaticResource ModernToggleSwitch}"
+                                  Content="Mostrar nombre en iconos"
+                                  Margin="0,0,0,10"
+                                  Checked="ShowLabels_Changed"
+                                  Unchecked="ShowLabels_Changed"/>
+                        <CheckBox x:Name="AltTabCheck"
+                                  Style="{StaticResource ModernToggleSwitch}"
+                                  Content="Mantener en Alt+Tab"
+                                  Margin="0,0,0,10"
+                                  Checked="GlobalSetting_Changed"
+                                  Unchecked="GlobalSetting_Changed"/>
+                        <CheckBox x:Name="StartupCheck"
+                                  Style="{StaticResource ModernToggleSwitch}"
+                                  Content="Iniciar con Windows"
+                                  Margin="0,0,0,12"
+                                  Checked="StartupCheck_Changed"
+                                  Unchecked="StartupCheck_Changed"/>
+                        <Button Content="Ver accesos (.lnk)" Style="{StaticResource GhostBtn}" Click="OpenShortcutsBtn_Click"/>
+                    </StackPanel>
+                </Border>
+
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <Button Content="+ Nueva carpeta" Style="{StaticResource PrimaryBtn}" Click="AddGroupBtn_Click" Margin="0,0,0,6"/>
+                        <Button Content="Eliminar carpeta" Style="{StaticResource DangerBtn}" Click="DeleteGroupBtn_Click"/>
+                    </StackPanel>
+
+                    <ListBox x:Name="GroupsList"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Foreground="White"
+                             SelectionChanged="GroupsList_SelectionChanged">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="11,9"/>
+                                <Setter Property="Margin" Value="0,2"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="#1E2334"/>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="#2A204C"/>
+                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#6D28D9"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </DockPanel>
+            </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Column="1" Margin="22,16,20,16">
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                    <TextBlock x:Name="EditorHeaderText" Text="Editar carpeta" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="StatusText" Text="" FontSize="12" Foreground="#8A96B0" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="PreviewBtn" Style="{StaticResource GhostBtn}" Click="PreviewBtn_Click" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="PreviewBtnDot" Width="7" Height="7" Fill="#94A3B8" Margin="0,0,7,0" VerticalAlignment="Center" SnapsToDevicePixels="False"/>
+                            <TextBlock x:Name="PreviewBtnText" Text="Probar" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Content="Anclar a la barra" Style="{StaticResource PinBtn}" Click="PinGroupBtn_Click" Margin="0,0,8,0"/>
+                    <Button Content="Guardar" Style="{StaticResource PrimaryBtn}" Click="SaveBtn_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="EditorContent" Margin="0,0,6,0">
+
+                    <Border Background="#161924" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="14" Padding="16" Margin="0,0,0,12"
+                            AllowDrop="True" DragOver="AppsDrop_DragOver" Drop="AppsDrop_Drop">
+                        <StackPanel>
+                            <TextBlock Text="Programas, apps y juegos" FontSize="14.5" FontWeight="SemiBold"/>
+                            <TextBlock Text="Agrega desde tus instalados, busca un .exe o arrastra accesos aquí." FontSize="11.5" Foreground="#8A96B0" Margin="0,3,0,11" TextWrapping="Wrap"/>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <Button Content="+ Elegir instalados" Style="{StaticResource PrimaryBtn}" Click="OpenAppPickerBtn_Click" Margin="0,0,8,0"/>
+                                <Button Content="Buscar .exe" Style="{StaticResource GhostBtn}" Click="AddAppBtn_Click" Margin="0,0,8,0"/>
+                                <Button Content="+ Página web" Style="{StaticResource GhostBtn}" Click="AddWebBtn_Click"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="AppsListPanel"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.12*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="1*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#161924" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="14" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="Icono en la barra de tareas" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Width="54" Height="54" CornerRadius="13" Background="#10121A" BorderBrush="#2A3147" BorderThickness="1" Margin="0,0,12,0">
+                                        <Image x:Name="GroupIconPreview" Width="42" Height="42" RenderOptions.BitmapScalingMode="Fant" UseLayoutRounding="True"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="IconModeTitleText" Text="Mosaico" FontSize="13" FontWeight="SemiBold" Foreground="White"/>
+                                        <TextBlock x:Name="IconStatusText" Text="Automático" FontSize="11" Foreground="#8A96B0" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <WrapPanel>
+                                    <Button x:Name="ModeMosaicBtn" Content="Mosaico" Style="{StaticResource CompactSegBtn}" Click="UseMosaicBtn_Click" Margin="0,0,6,4"/>
+                                    <Button x:Name="ModeImageBtn" Content="Imagen propia" Style="{StaticResource CompactSegBtn}" Click="UseSavedImageBtn_Click" Margin="0,0,6,4"/>
+                                    <Button Content="Galería" Style="{StaticResource CompactSegBtn}" Click="OpenImageGalleryBtn_Click" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="LayoutSectionCard" Grid.Column="2" Background="#161924" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="14" Padding="15">
+                            <StackPanel>
+                                <TextBlock Text="Distribución" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <TextBlock Text="Organización de apps en la burbuja" FontSize="11" Foreground="#8A96B0" Margin="0,0,0,12"/>
+
+                                <UniformGrid Columns="3">
+                                    <Border x:Name="LayoutGridCard" Background="#1B1F2E" BorderBrush="#2A3147" BorderThickness="1" CornerRadius="10" Padding="8,10" Margin="0,0,4,0" Cursor="Hand" MouseLeftButtonUp="LayoutGridCard_Click">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <UniformGrid Columns="2" Width="28" Height="28" Margin="0,0,0,7">
+                                                <Border Background="#94A3B8" CornerRadius="3" Margin="1.5"/>
+                                                <Border Background="#94A3B8" CornerRadius="3" Margin="1.5"/>
+                                                <Border Background="#94A3B8" CornerRadius="3" Margin="1.5"/>
+                                                <Border Background="#94A3B8" CornerRadius="3" Margin="1.5"/>
+                                            </UniformGrid>
+                                            <TextBlock Text="Cuadrícula" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="LayoutRowCard" Background="#1B1F2E" BorderBrush="#2A3147" BorderThickness="1" CornerRadius="10" Padding="8,10" Margin="2,0,2,0" Cursor="Hand" MouseLeftButtonUp="LayoutRowCard_Click">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Height="28" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,7">
+                                                <Border Width="9" Height="13" Background="#94A3B8" CornerRadius="2.5" Margin="1.5,0" VerticalAlignment="Center"/>
+                                                <Border Width="9" Height="13" Background="#94A3B8" CornerRadius="2.5" Margin="1.5,0" VerticalAlignment="Center"/>
+                                                <Border Width="9" Height="13" Background="#94A3B8" CornerRadius="2.5" Margin="1.5,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="Horizontal" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="LayoutVerticalCard" Background="#1B1F2E" BorderBrush="#2A3147" BorderThickness="1" CornerRadius="10" Padding="8,10" Margin="4,0,0,0" Cursor="Hand" MouseLeftButtonUp="LayoutVerticalCard_Click">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <StackPanel Height="28" Width="30" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,7">
+                                                <Border Height="6.5" Background="#94A3B8" CornerRadius="2.5" Margin="0,1.2"/>
+                                                <Border Height="6.5" Background="#94A3B8" CornerRadius="2.5" Margin="0,1.2"/>
+                                                <Border Height="6.5" Background="#94A3B8" CornerRadius="2.5" Margin="0,1.2"/>
+                                            </StackPanel>
+                                            <TextBlock Text="Vertical" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Border x:Name="AppearanceCard" Background="#161924" BorderBrush="#252B3E" BorderThickness="1" CornerRadius="14" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="Apariencia y comportamiento" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="1.25*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Nombre de la carpeta" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,6"/>
+                                    <TextBox x:Name="NameBox" Style="{StaticResource DarkBox}" TextChanged="FieldChanged"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Color de borde y acento" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,6"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Button x:Name="ColorWheelBtn"
+                                                Grid.Column="0"
+                                                Width="36"
+                                                Height="36"
+                                                Margin="0,0,8,0"
+                                                Click="OpenColorWheelBtn_Click"
+                                                Cursor="Hand"
+                                                FocusVisualStyle="{x:Null}"
+                                                ToolTip="Abrir rueda de color">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="b" Background="#1B1F2E" BorderBrush="#2C334A" BorderThickness="1" CornerRadius="9">
+                                                        <Grid Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="False">
+                                                            <Ellipse StrokeThickness="3" SnapsToDevicePixels="False">
+                                                                <Ellipse.Stroke>
+                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                        <GradientStop Color="#FF4D6D" Offset="0.0"/>
+                                                                        <GradientStop Color="#FACC15" Offset="0.33"/>
+                                                                        <GradientStop Color="#22C55E" Offset="0.66"/>
+                                                                        <GradientStop Color="#6366F1" Offset="1.0"/>
+                                                                    </LinearGradientBrush>
+                                                                </Ellipse.Stroke>
+                                                            </Ellipse>
+                                                            <Ellipse x:Name="InnerDot" Width="11" Height="11" Fill="{TemplateBinding Background}" SnapsToDevicePixels="False"/>
+                                                        </Grid>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="b" Property="Background" Value="#252C42"/>
+                                                            <Setter TargetName="b" Property="BorderBrush" Value="#7C3AED"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+
+                                        <TextBox x:Name="AccentBox" Grid.Column="1" Style="{StaticResource DarkBox}" TextChanged="FieldChanged"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center" x:Name="SwatchesPanel"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Estilo del panel" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,6"/>
+                                    <ComboBox x:Name="GlassCombo" Style="{StaticResource ModernComboBox}" SelectionChanged="VisualComboChanged">
+                                        <ComboBoxItem Content="Tema del sistema (Automático)" Tag="System"/>
+                                        <ComboBoxItem Content="Cristal Moderno (Gris)" Tag="SlateGrey"/>
+                                        <ComboBoxItem Content="Cristal Oscuro" Tag="GlassDark"/>
+                                        <ComboBoxItem Content="Cristal Claro" Tag="GlassLight"/>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Dónde se abre el panel" FontSize="12" Foreground="#CBD5E1" Margin="0,0,0,6"/>
+                                    <ComboBox x:Name="PositionCombo" Style="{StaticResource ModernComboBox}" SelectionChanged="VisualComboChanged">
+                                        <ComboBoxItem Content="Fijo sobre su icono" Tag="FixedIcon"/>
+                                        <ComboBoxItem Content="Siempre centrado" Tag="CenterScreen"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,4,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Transparencia" FontSize="12" Foreground="#CBD5E1"/>
+                                <TextBlock x:Name="TransparencyValueText" Grid.Column="1" Text="20% — Sutil" FontSize="12" FontWeight="SemiBold" Foreground="#A78BFA"/>
+                            </Grid>
+                            <Slider x:Name="TransparencySlider" Style="{StaticResource ModernSlider}" Minimum="0" Maximum="92" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="TransparencySlider_ValueChanged" Margin="0,0,0,10"/>
+
+                            <StackPanel x:Name="TransparencyPresetsPanel" Orientation="Horizontal" Margin="0,0,0,14">
+                                <Button Content="Sólido · 0%" Style="{StaticResource PresetBtn}" Click="PresetSolid_Click"/>
+                                <Button Content="Sutil · 20%" Style="{StaticResource PresetBtn}" Click="PresetSubtle_Click"/>
+                                <Button Content="Traslúcido · 45%" Style="{StaticResource PresetBtn}" Click="PresetTranslucent_Click"/>
+                                <Button Content="Cristal · 75%" Style="{StaticResource PresetBtn}" Click="PresetCrystal_Click"/>
+                            </StackPanel>
+
+                            <Border Background="#131724" BorderBrush="#2C344C" BorderThickness="1" CornerRadius="11" Padding="14,12">
+                                <StackPanel>
+                                    <CheckBox x:Name="HideTaskbarCheck"
+                                              Style="{StaticResource ModernToggleSwitch}"
+                                              Content="Ocultar apps de esta carpeta de la barra de tareas cuando estén abiertas"
+                                              FontWeight="SemiBold"
+                                              Foreground="White"
+                                              Checked="FieldChanged"
+                                              Unchecked="FieldChanged"/>
+                                    <TextBlock Text="Gestiona las apps abiertas únicamente desde esta carpeta sin ocupar espacio en tu barra."
+                                               FontSize="11"
+                                               Foreground="#8A96B0"
+                                               TextWrapping="Wrap"
+                                               Margin="52,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>
