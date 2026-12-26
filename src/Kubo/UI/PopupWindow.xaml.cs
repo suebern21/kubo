@@ -82,6 +82,12 @@ namespace Kubo.UI
             _isColorPickerActive = isColorPickerActive;
             InitializeComponent();
 
+            // "Minimize all" (Win+M) would otherwise leave the panel open but unreachable.
+            StateChanged += (_, _) =>
+            {
+                if (WindowState == WindowState.Minimized) HideAnimated();
+            };
+
             _cursorWatchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(65) };
             _cursorWatchTimer.Tick += CursorWatchTimer_Tick;
 
@@ -265,6 +271,7 @@ namespace Kubo.UI
                 PositionAboveTaskbar(group, fixedAnchorCenterX, exactW, exactH, forceCenterIfNoAnchor);
 
                 ShowActivated = !openedByHover && !isAnyPreview;
+                WindowState = WindowState.Normal;
                 if (!IsVisible)
                 {
                     Show();
