@@ -23,6 +23,9 @@ namespace Kubo
         private readonly bool _initialSilent;
         private readonly NativeMethods.POINT _initialCursorPt;
         private readonly CancellationTokenSource _pipeCts = new();
+        private readonly object _shortcutSyncLock = new();
+
+        private static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kubo.exe");
 
         private KuboConfig _config = new KuboConfig();
         private PopupWindow? _popup;
@@ -82,6 +85,10 @@ namespace Kubo
 
             _ = Task.Run(() => ListenPipeLoopAsync(_pipeCts.Token));
             _ = Task.Run(() => SyncShortcutsAndIconsBackground(targetGroup: null, rebuildIcons: false, notifyShell: false));
+            if (!KuboConfig.UsesCustomDataDir)
+            {
+                _ = Task.Run(() => WindowService.RepairStartupEntry(ExePath));
+            }
 
             TriggerTaskbarRectsScan();
 
@@ -267,18 +274,12 @@ namespace Kubo
             return null;
         }
 
-        private string GetShortcutPathForGroup(GroupConfig group)
-        {
-            string safeName = SanitizeFileName(group.Name);
-            return Path.Combine(KuboConfig.ShortcutsDir, $"{safeName}.lnk");
-        }
+        private string GetShortcutPathForGroup(GroupConfig group) => ShortcutService.GetShortcutPath(group, _config.Groups);
 
         private void EnsureGroupShortcutNow(GroupConfig group)
         {
-            string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kubo.exe");
             string icoPath = IconForge.BuildGroupIcon(group, KuboConfig.IconsDir);
-            string shortcutPath = GetShortcutPathForGroup(group);
-            ShortcutService.CreateGroupShortcut(shortcutPath, exePath, group.Id, icoPath);
+            ShortcutService.CreateGroupShortcut(GetShortcutPathForGroup(group), ExePath, group.Id, icoPath);
         }
 
         private void OnConfigUpdated(GroupConfig? targetGroup, bool iconChanged, bool notifyShell)
@@ -293,15 +294,23 @@ namespace Kubo
 
         private void SyncShortcutsAndIconsBackground(GroupConfig? targetGroup, bool rebuildIcons, bool notifyShell)
         {
+            lock (_shortcutSyncLock)
+            {
+                SyncShortcutsAndIcons(targetGroup, rebuildIcons, notifyShell);
+            }
+        }
+
+        private void SyncShortcutsAndIcons(GroupConfig? targetGroup, bool rebuildIcons, bool notifyShell)
+        {
             try
             {
-                string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kubo.exe");
+                string exePath = ExePath;
                 var groupsSnapshot = _config.Groups.ToList();
                 var validShortcutPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var group in groupsSnapshot)
                 {
-                    string shortcutPath = GetShortcutPathForGroup(group);
+                    string shortcutPath = ShortcutService.GetShortcutPath(group, groupsSnapshot);
                     validShortcutPaths.Add(shortcutPath);
 
                     string expectedIco = Path.Combine(KuboConfig.IconsDir, $"{group.Id}_v{group.IconVersion}.ico");
@@ -312,13 +321,9 @@ namespace Kubo
                         ? IconForge.BuildGroupIcon(group, KuboConfig.IconsDir)
                         : expectedIco;
 
-                    if (shouldBuild || !File.Exists(shortcutPath))
+                    if (shouldBuild || !ShortcutService.IsGroupShortcutValid(shortcutPath, group.Id))
                     {
                         ShortcutService.CreateGroupShortcut(shortcutPath, exePath, group.Id, icoPath);
-                    }
-
-                    if (shouldBuild)
-                    {
                         ShortcutService.SyncPinnedTaskbarShortcutIcon(group.Id, group.Name, exePath, icoPath, notifyShell);
                     }
                 }
@@ -335,15 +340,6 @@ namespace Kubo
             {
                 KuboConfig.LogError("App.SyncShortcutsAndIconsBackground", ex);
             }
-        }
-
-        private static string SanitizeFileName(string name)
-        {
-            foreach (char c in Path.GetInvalidFileNameChars())
-            {
-                name = name.Replace(c, '_');
-            }
-            return string.IsNullOrWhiteSpace(name) ? "Carpeta" : name;
         }
 
         private void SaveGroupAnchorRect(GroupConfig group, Rect rect)
@@ -592,10 +588,9 @@ namespace Kubo
                 return;
             }
 
-            string exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Kubo.exe");
             _studio = new StudioWindow(
                 _config,
-                exePath,
+                ExePath,
                 OnConfigUpdated,
                 EnsureGroupShortcutNow,
                 (group, previewMode) =>

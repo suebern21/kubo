@@ -678,6 +678,27 @@ namespace Kubo.Services
             }
         }
 
+        // Kubo may have been moved or reinstalled elsewhere since "Iniciar con Windows" was enabled.
+        public static void RepairStartupEntry(string exePath)
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(StartupRegKey, false);
+                if (key?.GetValue(StartupValueName) is not string command) return;
+
+                string[] parts = command.Split('"');
+                string registeredExe = parts.Length > 2 ? parts[1] : command;
+                if (!File.Exists(registeredExe))
+                {
+                    SetStartupEnabled(true, exePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                KuboConfig.LogError("WindowService.RepairStartupEntry", ex);
+            }
+        }
+
         public static void SetStartupEnabled(bool enable, string exePath)
         {
             try

@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
+using Kubo.Models;
 using Kubo.Native;
 
 namespace Kubo.Services
@@ -110,6 +113,31 @@ namespace Kubo.Services
             return info;
         }
 
+        public static string GetShortcutPath(GroupConfig group, IEnumerable<GroupConfig> allGroups)
+        {
+            string name = SanitizeFileName(group.Name);
+            bool nameTaken = allGroups
+                .TakeWhile(g => g != group)
+                .Any(g => SanitizeFileName(g.Name).Equals(name, StringComparison.OrdinalIgnoreCase));
+            return Path.Combine(KuboConfig.ShortcutsDir, nameTaken ? $"{name} ({group.Id}).lnk" : $"{name}.lnk");
+        }
+
+        // False when the shortcut is missing, opens another folder, or targets a Kubo.exe that was moved or deleted.
+        public static bool IsGroupShortcutValid(string shortcutPath, string groupId) =>
+            File.Exists(shortcutPath) &&
+            ResolveFileOrShortcut(shortcutPath).Arguments.Equals(BuildGroupArguments(groupId), StringComparison.OrdinalIgnoreCase);
+
+        private static string BuildGroupArguments(string groupId) => $"--group \"{groupId}\"";
+
+        private static string SanitizeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return string.IsNullOrWhiteSpace(name) ? "Carpeta" : name;
+        }
+
         public static void CreateGroupShortcut(string shortcutPath, string exePath, string groupId, string iconPath)
         {
             object? linkObj = null;
@@ -120,7 +148,7 @@ namespace Kubo.Services
                 var persist = (IPersistFile)linkObj;
 
                 link.SetPath(exePath);
-                link.SetArguments($"--group \"{groupId}\"");
+                link.SetArguments(BuildGroupArguments(groupId));
                 link.SetWorkingDirectory(Path.GetDirectoryName(exePath) ?? string.Empty);
                 link.SetDescription($"Kubo: {groupId}");
                 if (File.Exists(iconPath))
@@ -155,7 +183,7 @@ namespace Kubo.Services
             if (!Directory.Exists(pinnedDir)) return false;
 
             bool updatedAny = false;
-            string expectedArgToken = $"--group \"{groupId}\"";
+            string expectedArgToken = BuildGroupArguments(groupId);
             string expectedArgAlt = $"--group {groupId}";
 
             try
@@ -188,7 +216,7 @@ namespace Kubo.Services
                         bool matchesGroup =
                             args.Contains(expectedArgToken, StringComparison.OrdinalIgnoreCase) ||
                             args.Equals(expectedArgAlt, StringComparison.OrdinalIgnoreCase) ||
-                            (isKuboTarget && !string.IsNullOrWhiteSpace(groupName) && lnkName.Equals(groupName, StringComparison.OrdinalIgnoreCase));
+                            (isKuboTarget && !args.Contains("--group", StringComparison.OrdinalIgnoreCase) && lnkName.Equals(groupName, StringComparison.OrdinalIgnoreCase));
 
                         if (!matchesGroup || !isKuboTarget) continue;
 
@@ -198,7 +226,7 @@ namespace Kubo.Services
                         if (iconChanged || targetChanged)
                         {
                             link.SetPath(exePath);
-                            link.SetArguments($"--group \"{groupId}\"");
+                            link.SetArguments(BuildGroupArguments(groupId));
                             link.SetWorkingDirectory(Path.GetDirectoryName(exePath) ?? string.Empty);
                             link.SetIconLocation(newIconPath, 0);
                             persist.Save(lnkPath, true);
