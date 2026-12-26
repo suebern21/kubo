@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -54,8 +55,64 @@ namespace Kubo.Services
             _altSafetyTimer.Tick += AltSafetyTimer_Tick;
         }
 
+        private static string HiddenWindowsPath => Path.Combine(KuboConfig.DataDir, "hidden-windows.txt");
+
+        // Windows keeps a tab deleted after Kubo is killed, so the next start must be able to bring it back.
+        private void RememberHiddenWindows()
+        {
+            try
+            {
+                if (_hiddenHandles.Count == 0)
+                {
+                    File.Delete(HiddenWindowsPath);
+                    return;
+                }
+                File.WriteAllLines(HiddenWindowsPath, _hiddenHandles.Select(h => $"{h.ToInt64()} {GetProcessId(h)}"));
+            }
+            catch (Exception ex)
+            {
+                KuboConfig.LogError("TaskbarHiderService.RememberHiddenWindows", ex);
+            }
+        }
+
+        private static void RestoreWindowsFromPreviousRun()
+        {
+            try
+            {
+                if (!File.Exists(HiddenWindowsPath)) return;
+                foreach (string line in File.ReadAllLines(HiddenWindowsPath))
+                {
+                    string[] parts = line.Split(' ');
+                    if (parts.Length == 2 && long.TryParse(parts[0], out long handle) && uint.TryParse(parts[1], out uint pid) &&
+                        pid != 0 && GetProcessId(new IntPtr(handle)) == pid)
+                    {
+                        WindowService.ShowWindowInTaskbar(new IntPtr(handle));
+                    }
+                }
+                File.Delete(HiddenWindowsPath);
+            }
+            catch (Exception ex)
+            {
+                KuboConfig.LogError("TaskbarHiderService.RestoreWindowsFromPreviousRun", ex);
+            }
+        }
+
+        private static uint GetProcessId(IntPtr hWnd)
+        {
+            NativeMethods.GetWindowThreadProcessId(hWnd, out uint pid);
+            return pid;
+        }
+
+        // A restarted Explorer shows every window again.
+        public void OnTaskbarRecreated()
+        {
+            _hiddenHandles.Clear();
+            TriggerSyncAsync();
+        }
+
         public void Start()
         {
+            RestoreWindowsFromPreviousRun();
             if (_winEventHook == IntPtr.Zero)
             {
                 _winEventHook = NativeMethods.SetWinEventHook(
@@ -112,6 +169,7 @@ namespace Kubo.Services
                 WindowService.ShowWindowInTaskbar(hWnd);
             }
             _hiddenHandles.Clear();
+            RememberHiddenWindows();
         }
 
         public void BeginAltTabTemporaryShow()
@@ -216,6 +274,7 @@ namespace Kubo.Services
                         WindowService.ShowWindowInTaskbar(h);
                     }
                     _hiddenHandles.Clear();
+                    RememberHiddenWindows();
                 }
                 return;
             }
@@ -248,11 +307,13 @@ namespace Kubo.Services
 
                 if (_disposed || _altTabTempVisible) return;
 
+                bool changed = false;
                 foreach (IntPtr hWnd in shouldBeHidden)
                 {
                     if (!_hiddenHandles.Contains(hWnd) && WindowService.HideWindowFromTaskbar(hWnd))
                     {
                         _hiddenHandles.Add(hWnd);
+                        changed = true;
                     }
                 }
 
@@ -261,13 +322,17 @@ namespace Kubo.Services
                     if (!NativeMethods.IsWindow(prev))
                     {
                         _hiddenHandles.Remove(prev);
+                        changed = true;
                     }
                     else if (!shouldBeHidden.Contains(prev))
                     {
                         WindowService.ShowWindowInTaskbar(prev);
                         _hiddenHandles.Remove(prev);
+                        changed = true;
                     }
                 }
+
+                if (changed) RememberHiddenWindows();
             }
             catch (Exception ex)
             {

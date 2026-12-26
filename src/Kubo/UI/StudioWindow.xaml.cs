@@ -487,6 +487,12 @@ namespace Kubo.UI
             }
         }
 
+        public void SelectGroup(string? groupId)
+        {
+            int index = _config.Groups.FindIndex(g => g.Id.Equals(groupId, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0) GroupsList.SelectedIndex = index;
+        }
+
         private UIElement BuildGroupListItemContent(GroupConfig g)
         {
             var stack = new StackPanel();

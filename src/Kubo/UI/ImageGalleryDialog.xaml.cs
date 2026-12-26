@@ -255,6 +255,16 @@ namespace Kubo.UI
 
         private void DeleteSavedImage(string fullPath)
         {
+            bool confirmed = ModernDialog.ShowConfirm(
+                this,
+                "Eliminar imagen",
+                $"¿Eliminar '{Path.GetFileNameWithoutExtension(fullPath)}'? No se puede deshacer.",
+                primaryText: "Eliminar",
+                secondaryText: "Cancelar",
+                iconKind: DialogIconKind.Delete,
+                accentHex: "#EF4444");
+            if (!confirmed) return;
+
             try
             {
                 if (File.Exists(fullPath))

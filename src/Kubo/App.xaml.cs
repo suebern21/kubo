@@ -596,6 +596,7 @@ namespace Kubo
                 {
                     _studio.WindowState = WindowState.Normal;
                 }
+                _studio.SelectGroup(initialGroupId);
                 _studio.Activate();
                 return;
             }
@@ -684,7 +685,12 @@ namespace Kubo
                     NativeMethods.GetCursorPos(out var pt);
                     HandleGroupClick(gid, pt, isDirectHookClick: false);
                 }),
-                () => Dispatcher.Invoke(Shutdown));
+                () => Dispatcher.Invoke(Shutdown),
+                () =>
+                {
+                    _taskbarHider?.OnTaskbarRecreated();
+                    TriggerTaskbarRectsScan();
+                });
 
             _trayIcon.RebuildMenu(_config.Groups);
         }

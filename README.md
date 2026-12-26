@@ -7,7 +7,7 @@ Floating taskbar folders for Windows 10 and Windows 11. Group applications, game
 - **Pinned taskbar folders:** Each folder generates a multi-resolution `.ico` and `.lnk` shortcut that can be pinned directly to the Windows taskbar.
 - **Floating popup panel:** Grid, horizontal, and vertical layouts with smooth animations, hover-to-open, auto-close on cursor leave, and system light/dark theme detection.
 - **Live window controls:** Highlights running apps inside each folder so you can focus, minimize, or close them directly from the popup.
-- **Taskbar decluttering with Alt+Tab bridge:** Optionally hide open folder apps from the taskbar while keeping them accessible via `Alt+Tab`. Hidden windows are restored when Kubo exits.
+- **Taskbar decluttering with Alt+Tab bridge:** Optionally hide open folder apps from the taskbar while keeping them accessible via `Alt+Tab`. Hidden windows are restored when Kubo exits, or the next time it starts if it was killed.
 - **Kubo Studio:** Built-in visual editor with live preview, HSV color wheel with recent color history, persistent internal image gallery (`SavedImages`) with rename/delete support, and per-app icon/name customization.
 - **Lightweight footprint:** Pure WPF (.NET 8) without Windows Forms or DLR (`dynamic`) dependencies, using Win32 event hooks for minimal idle CPU and RAM usage.
 

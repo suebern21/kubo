@@ -23,6 +23,7 @@ namespace Kubo.Services
         private readonly Action _onOpenShortcuts;
         private readonly Action<string> _onOpenGroup;
         private readonly Action _onExit;
+        private readonly Action _onTaskbarRecreated;
 
         private ContextMenu? _contextMenu;
         private bool _added;
@@ -34,13 +35,15 @@ namespace Kubo.Services
             Action onOpenStudio,
             Action onOpenShortcuts,
             Action<string> onOpenGroup,
-            Action onExit)
+            Action onExit,
+            Action onTaskbarRecreated)
         {
             _icon = icon;
             _onOpenStudio = onOpenStudio;
             _onOpenShortcuts = onOpenShortcuts;
             _onOpenGroup = onOpenGroup;
             _onExit = onExit;
+            _onTaskbarRecreated = onTaskbarRecreated;
 
             _taskbarCreatedMsg = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
@@ -111,6 +114,7 @@ namespace Kubo.Services
             if ((uint)msg == _taskbarCreatedMsg && _taskbarCreatedMsg != 0)
             {
                 AddTrayIcon("Kubo");
+                _onTaskbarRecreated();
                 return IntPtr.Zero;
             }
 
