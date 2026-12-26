@@ -42,15 +42,12 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 
 [UninstallRun]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--exit"; Flags: runhidden waituntilterminated; RunOnceId: "GracefulExitKubo"
-Filename: "taskkill"; Parameters: "/F /IM Kubo.exe"; Flags: runhidden; RunOnceId: "FallbackKillKubo"
-
-[UninstallDelete]
-Type: filesandordirs; Name: "{app}"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Kubo.exe"; Flags: runhidden; RunOnceId: "FallbackKillKubo"
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  ResultCode: Integer;
+  ResultCode, Attempt: Integer;
   ExePath: String;
 begin
   if CurStep = ssInstall then
@@ -59,7 +56,12 @@ begin
     if FileExists(ExePath) then
     begin
       Exec(ExePath, '--exit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Sleep(250);
+      for Attempt := 1 to 40 do
+      begin
+        if not CheckForMutexes('Kubo_TaskbarLauncher_SingleInstance') then
+          Break;
+        Sleep(200);
+      end;
     end;
   end;
 end;
