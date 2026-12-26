@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Threading;
 using Kubo.Services;
 
 namespace Kubo.Models
@@ -184,16 +185,24 @@ namespace Kubo.Models
 
         private static KuboConfig? TryRead(string path)
         {
-            try
+            for (int attempt = 1; ; attempt++)
             {
-                var cfg = JsonSerializer.Deserialize<KuboConfig>(File.ReadAllText(path), JsonOptions);
-                cfg?.Groups?.RemoveAll(g => g == null);
-                return cfg?.Groups == null ? null : cfg;
-            }
-            catch (Exception ex)
-            {
-                LogError($"KuboConfig.TryRead({Path.GetFileName(path)})", ex);
-                return null;
+                try
+                {
+                    var cfg = JsonSerializer.Deserialize<KuboConfig>(File.ReadAllText(path), JsonOptions);
+                    cfg?.Groups?.RemoveAll(g => g == null);
+                    return cfg?.Groups == null ? null : cfg;
+                }
+                catch (IOException) when (attempt < 15 && File.Exists(path))
+                {
+                    // Briefly locked by an antivirus or backup tool, not damaged.
+                    Thread.Sleep(200);
+                }
+                catch (Exception ex)
+                {
+                    LogError($"KuboConfig.TryRead({Path.GetFileName(path)})", ex);
+                    return null;
+                }
             }
         }
 
@@ -201,9 +210,24 @@ namespace Kubo.Models
         {
             cfg.RecentColors ??= new List<string>();
             bool normalizedPaths = false;
+            var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var g in cfg.Groups)
             {
+                // The id becomes a file name and a command-line argument, so an edited one must not escape either.
+                if (string.IsNullOrWhiteSpace(g.Id) || g.Id.Length > 64 ||
+                    g.Id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !seenIds.Add(g.Id))
+                {
+                    g.Id = "g_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                    seenIds.Add(g.Id);
+                    normalizedPaths = true;
+                }
+
+                g.Name ??= "Mi Carpeta";
+                g.AccentColor ??= "#8B5CF6";
+                g.Layout ??= "Grid";
+                g.PositionMode ??= "FixedIcon";
+                g.CustomIconPath ??= string.Empty;
                 g.Apps ??= new List<AppEntry>();
                 g.Apps.RemoveAll(a => a == null);
                 if (string.IsNullOrWhiteSpace(g.GlassMode) ||
@@ -237,6 +261,13 @@ namespace Kubo.Models
 
                 foreach (var app in g.Apps)
                 {
+                    app.Name ??= "App";
+                    app.Path ??= string.Empty;
+                    app.Arguments ??= string.Empty;
+                    app.ProcessName ??= string.Empty;
+                    app.WindowTitleContains ??= string.Empty;
+                    app.CustomIconPath ??= string.Empty;
+                    app.BadgeColor ??= "#6366F1";
                     if (string.IsNullOrWhiteSpace(app.OriginalName))
                     {
                         app.OriginalName = app.Name;
@@ -494,6 +525,10 @@ namespace Kubo.Models
             try
             {
                 Directory.CreateDirectory(DataDir);
+                if (new FileInfo(ErrorLogPath) is { Exists: true, Length: > 1_000_000 })
+                {
+                    File.Move(ErrorLogPath, ErrorLogPath + ".old", overwrite: true);
+                }
                 string entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {context}: {ex}{Environment.NewLine}";
                 File.AppendAllText(ErrorLogPath, entry);
             }

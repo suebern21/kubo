@@ -61,6 +61,37 @@ namespace Kubo.Tests
         }
 
         [Fact]
+        public void EditedConfigWithUnsafeIdsOrNullsIsRepaired()
+        {
+            File.WriteAllText(KuboConfig.ConfigPath, """
+                {"Groups":[
+                  {"Id":"..\\..\\evil","Name":null,"Layout":null,"AccentColor":null,"Apps":[null,{"Name":null,"Path":null}]},
+                  {"Id":"ia","Name":"A"},
+                  {"Id":"IA","Name":"B","Apps":null}]}
+                """);
+
+            var groups = KuboConfig.LoadOrCreateDefault().Groups;
+
+            Assert.Equal(3, groups.Count);
+            Assert.StartsWith("g_", groups[0].Id);
+            Assert.Equal("ia", groups[1].Id);
+            Assert.StartsWith("g_", groups[2].Id);
+            Assert.NotNull(Assert.Single(groups[0].Apps).Path);
+            Assert.True(File.Exists(IconForge.BuildGroupIcon(groups[0], KuboConfig.IconsDir)));
+        }
+
+        [Fact]
+        public void BrieflyLockedConfigIsNotTreatedAsDamaged()
+        {
+            ConfigWith("Juegos").Save();
+            var held = new FileStream(KuboConfig.ConfigPath, FileMode.Open, FileAccess.Read, FileShare.None);
+            using var release = new System.Threading.Timer(_ => held.Dispose(), null, 500, System.Threading.Timeout.Infinite);
+
+            Assert.Equal("Juegos", Assert.Single(KuboConfig.LoadOrCreateDefault().Groups).Name);
+            Assert.Empty(Directory.GetFiles(DataDir, "grupos.damaged-*.json"));
+        }
+
+        [Fact]
         public void FoldersWithTheSameNameGetDifferentShortcuts()
         {
             var groups = ConfigWith("Juegos", "juegos", "A/B").Groups;
