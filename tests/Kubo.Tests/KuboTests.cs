@@ -180,6 +180,19 @@ namespace Kubo.Tests
                 new TaskbarButtonHit { AutomationId = automationId }, new GroupConfig { Id = "ia" }));
 
         [Fact]
+        public void DamagedImageFallsBackToTheMosaic()
+        {
+            string image = Path.Combine(DataDir, "broken.png");
+            File.WriteAllText(image, "not an image");
+            var group = ConfigWith("Juegos").Groups[0];
+            group.IconMode = "Image";
+            group.CustomIconPath = image;
+
+            Assert.NotNull(IconForge.LoadGroupPreviewImage(group));
+            Assert.True(File.Exists(IconForge.BuildGroupIcon(group, KuboConfig.IconsDir)));
+        }
+
+        [Fact]
         public void GroupIconContainsEverySize()
         {
             var group = ConfigWith("Juegos").Groups[0];

@@ -19,6 +19,8 @@ namespace Kubo.Services
         private static readonly ConcurrentDictionary<string, ImageSource> _wpfIconCache =
             new ConcurrentDictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
+        private const long MaxImagePixels = 100_000_000;
+
         private static readonly int[] MultiResIcoSizes = { 16, 24, 32, 48, 256 };
 
         public static void ClearCache()
@@ -88,8 +90,19 @@ namespace Kubo.Services
                 return ico.ToBitmap();
             }
 
-            using var img = System.Drawing.Image.FromStream(ms);
-            return new Bitmap(img);
+            // Shrinking while drawing avoids a second full-size copy of large photos.
+            using var img = System.Drawing.Image.FromStream(ms, useEmbeddedColorManagement: false, validateImageData: false);
+            if ((long)img.Width * img.Height > MaxImagePixels)
+                throw new InvalidDataException($"Imagen demasiado grande: {img.Width}x{img.Height}");
+
+            double scale = Math.Min(1.0, 512.0 / Math.Min(img.Width, img.Height));
+            int width = Math.Clamp((int)(img.Width * scale), 1, 4096);
+            int height = Math.Clamp((int)(img.Height * scale), 1, 4096);
+            var result = new Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using var g = Graphics.FromImage(result);
+            ConfigureHighQuality(g);
+            g.DrawImage(img, new Rectangle(0, 0, width, height));
+            return result;
         }
 
         public static string BuildGroupIcon(GroupConfig group, string iconsDir)
@@ -139,13 +152,19 @@ namespace Kubo.Services
 
             if (useImage)
             {
-                DrawCustomImageSmooth(g, resolvedImg, new Rectangle(8, 8, 240, 240), 54);
-            }
-            else
-            {
-                DrawMosaic256(g, group);
+                try
+                {
+                    DrawCustomImageSmooth(g, resolvedImg, new Rectangle(8, 8, 240, 240), 54);
+                    return canvas;
+                }
+                catch (Exception ex)
+                {
+                    KuboConfig.LogError($"IconForge.RenderGroupCanvas256({Path.GetFileName(resolvedImg)})", ex);
+                    g.Clear(System.Drawing.Color.Transparent);
+                }
             }
 
+            DrawMosaic256(g, group);
             return canvas;
         }
 

@@ -278,8 +278,11 @@ namespace Kubo
 
         private void EnsureGroupShortcutNow(GroupConfig group)
         {
-            string icoPath = IconForge.BuildGroupIcon(group, KuboConfig.IconsDir);
-            ShortcutService.CreateGroupShortcut(GetShortcutPathForGroup(group), ExePath, group.Id, icoPath);
+            lock (_shortcutSyncLock)
+            {
+                string icoPath = IconForge.BuildGroupIcon(group, KuboConfig.IconsDir);
+                ShortcutService.CreateGroupShortcut(GetShortcutPathForGroup(group), ExePath, group.Id, icoPath);
+            }
         }
 
         private void OnConfigUpdated(GroupConfig? targetGroup, bool iconChanged, bool notifyShell)
@@ -314,18 +317,26 @@ namespace Kubo
                     string shortcutPath = ShortcutService.GetShortcutPath(group, groupsSnapshot);
                     validShortcutPaths.Add(shortcutPath);
 
-                    string expectedIco = Path.Combine(KuboConfig.IconsDir, $"{group.Id}_v{group.IconVersion}.ico");
-                    bool shouldBuild = !File.Exists(expectedIco) ||
-                                       (rebuildIcons && (targetGroup == null || targetGroup.Id.Equals(group.Id, StringComparison.OrdinalIgnoreCase)));
-
-                    string icoPath = shouldBuild
-                        ? IconForge.BuildGroupIcon(group, KuboConfig.IconsDir)
-                        : expectedIco;
-
-                    if (shouldBuild || !ShortcutService.IsGroupShortcutValid(shortcutPath, group.Id))
+                    try
                     {
-                        ShortcutService.CreateGroupShortcut(shortcutPath, exePath, group.Id, icoPath);
-                        ShortcutService.SyncPinnedTaskbarShortcutIcon(group.Id, group.Name, exePath, icoPath, notifyShell);
+                        string expectedIco = Path.Combine(KuboConfig.IconsDir, $"{group.Id}_v{group.IconVersion}.ico");
+                        bool shouldBuild = !File.Exists(expectedIco) ||
+                                           (rebuildIcons && (targetGroup == null || targetGroup.Id.Equals(group.Id, StringComparison.OrdinalIgnoreCase)));
+
+                        string icoPath = shouldBuild
+                            ? IconForge.BuildGroupIcon(group, KuboConfig.IconsDir)
+                            : expectedIco;
+
+                        if (shouldBuild || !ShortcutService.IsGroupShortcutValid(shortcutPath, group.Id))
+                        {
+                            ShortcutService.CreateGroupShortcut(shortcutPath, exePath, group.Id, icoPath);
+                            ShortcutService.SyncPinnedTaskbarShortcutIcon(group.Id, group.Name, exePath, icoPath, notifyShell);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // One broken folder must not leave the others without an icon.
+                        KuboConfig.LogError($"App.SyncShortcutsAndIcons({group.Id})", ex);
                     }
                 }
 
