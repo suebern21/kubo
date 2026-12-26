@@ -178,17 +178,13 @@ namespace Kubo.Services
             if (!cfg.KeepVisibleInAltTab || _hiddenHandles.Count == 0) return;
 
             _altTabTempVisible = true;
-            foreach (IntPtr hWnd in _hiddenHandles.ToList())
+            foreach (IntPtr hWnd in _hiddenHandles)
             {
-                if (NativeMethods.IsWindow(hWnd))
-                {
-                    WindowService.ShowWindowInTaskbar(hWnd);
-                }
-                else
-                {
-                    _hiddenHandles.Remove(hWnd);
-                }
+                WindowService.ShowWindowInTaskbar(hWnd);
             }
+            // Forgetting them is what lets the sync after Alt+Tab hide them again.
+            _hiddenHandles.Clear();
+            RememberHiddenWindows();
             _altSafetyTimer.Start();
         }
 
