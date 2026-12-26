@@ -306,9 +306,9 @@ namespace Kubo.Services
                 bool changed = false;
                 foreach (IntPtr hWnd in shouldBeHidden)
                 {
-                    if (!_hiddenHandles.Contains(hWnd) && WindowService.HideWindowFromTaskbar(hWnd))
+                    // Repeated on purpose: Explorer adds the button again when an app returns from the tray.
+                    if (WindowService.HideWindowFromTaskbar(hWnd) && _hiddenHandles.Add(hWnd))
                     {
-                        _hiddenHandles.Add(hWnd);
                         changed = true;
                     }
                 }
