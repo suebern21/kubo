@@ -1,8 +1,12 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.8.34330.188
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kubo", "src\Kubo\Kubo.csproj", "{B7E84A21-6C91-4B54-9F1A-3D28E5C01482}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{413EF00B-6BD4-462F-A5A5-C94F2E803CB2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kubo.Tests", "tests\Kubo.Tests\Kubo.Tests.csproj", "{A269F6B9-D6D4-4B9A-AA55-63113D27E962}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -14,8 +18,15 @@ Global
 		{B7E84A21-6C91-4B54-9F1A-3D28E5C01482}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B7E84A21-6C91-4B54-9F1A-3D28E5C01482}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B7E84A21-6C91-4B54-9F1A-3D28E5C01482}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A269F6B9-D6D4-4B9A-AA55-63113D27E962}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A269F6B9-D6D4-4B9A-AA55-63113D27E962}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A269F6B9-D6D4-4B9A-AA55-63113D27E962}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A269F6B9-D6D4-4B9A-AA55-63113D27E962}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A269F6B9-D6D4-4B9A-AA55-63113D27E962} = {413EF00B-6BD4-462F-A5A5-C94F2E803CB2}
 	EndGlobalSection
 EndGlobal
