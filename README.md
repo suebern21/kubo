@@ -7,7 +7,7 @@ Floating taskbar folders for Windows 10 and Windows 11. Group applications, game
 - **Pinned taskbar folders:** Each folder generates a multi-resolution `.ico` and `.lnk` shortcut that can be pinned directly to the Windows taskbar.
 - **Floating popup panel:** Grid, horizontal, and vertical layouts with smooth animations, hover-to-open, auto-close on cursor leave, and system light/dark theme detection.
 - **Live window controls:** Highlights running apps inside each folder so you can focus, minimize, or close them directly from the popup.
-- **Taskbar decluttering with Alt+Tab bridge:** Optionally hide open folder apps from the taskbar while keeping them accessible via `Alt+Tab`. All hidden windows are automatically restored on exit or unexpected crash.
+- **Taskbar decluttering with Alt+Tab bridge:** Optionally hide open folder apps from the taskbar while keeping them accessible via `Alt+Tab`. Hidden windows are restored when Kubo exits.
 - **Kubo Studio:** Built-in visual editor with live preview, HSV color wheel with recent color history, persistent internal image gallery (`SavedImages`) with rename/delete support, and per-app icon/name customization.
 - **Lightweight footprint:** Pure WPF (.NET 8) without Windows Forms or DLR (`dynamic`) dependencies, using Win32 event hooks for minimal idle CPU and RAM usage.
 
@@ -21,6 +21,12 @@ Floating taskbar folders for Windows 10 and Windows 11. Group applications, game
 
 ```powershell
 dotnet build Kubo.sln -c Release
+```
+
+Run the tests:
+
+```powershell
+dotnet test Kubo.sln -c Release
 ```
 
 Run directly:
@@ -44,6 +50,10 @@ Configuration, generated folder icons, shortcuts, and saved gallery images are s
 ```text
 %LocalAppData%\Kubo
 ```
+
+Each save keeps the previous configuration in `grupos.bak.json`. If `grupos.json` becomes unreadable, Kubo renames it to `grupos.damaged-<date>.json` and recovers from that backup.
+
+Set the `KUBO_DATA_DIR` environment variable to use a different folder during development.
 
 ## License
 
