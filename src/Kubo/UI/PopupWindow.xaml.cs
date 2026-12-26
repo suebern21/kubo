@@ -67,7 +67,6 @@ namespace Kubo.UI
 
         public string CurrentGroupId => _currentGroup?.Id ?? string.Empty;
         public bool IsShowingOrAnimating => IsVisible && !_isHiding;
-        public PopupPreviewMode ActivePreviewMode => IsShowingOrAnimating ? _previewMode : PopupPreviewMode.None;
 
         public PopupWindow(
             Action<string> onOpenStudio,
@@ -181,7 +180,7 @@ namespace Kubo.UI
                 {
                     _previewMode = PopupPreviewMode.AutoLive;
                 }
-                ApplySurfaceColorsOnly(group);
+                ApplySurfaceColors(group);
                 ResetLiveIdleTimer();
                 return;
             }
@@ -362,7 +361,7 @@ namespace Kubo.UI
             Height = exactH;
         }
 
-        private void ApplySurfaceColorsOnly(GroupConfig group)
+        private (bool IsLightGlass, Color Accent) ApplySurfaceColors(GroupConfig group)
         {
             string resolvedMode = group.GlassMode;
             if (resolvedMode.Equals("System", StringComparison.OrdinalIgnoreCase))
@@ -393,41 +392,21 @@ namespace Kubo.UI
                 tileRef.Border.Color = Color.FromArgb(175, accent.R, accent.G, accent.B);
                 tileRef.Pill.Background = accentBrush;
             }
+
+            return (isLightGlass, accent);
         }
 
         private void ApplyVisualThemeAndContent(GroupConfig group, bool animateTiles)
         {
             _activeTileThemeRefs.Clear();
 
-            string resolvedMode = group.GlassMode;
-            if (resolvedMode.Equals("System", StringComparison.OrdinalIgnoreCase))
-            {
-                resolvedMode = WindowService.IsSystemLightTheme() ? "GlassLight" : "SlateGrey";
-            }
-
-            bool isLightGlass = resolvedMode.Equals("GlassLight", StringComparison.OrdinalIgnoreCase);
-            bool isSlateGrey = resolvedMode.Equals("SlateGrey", StringComparison.OrdinalIgnoreCase);
-
+            var (isLightGlass, accent) = ApplySurfaceColors(group);
             Brush fgBrush = isLightGlass ? LightForegroundBrush : Brushes.White;
 
-            GroupTitleText.Text = group.Name;
             GroupTitleText.Foreground = fgBrush;
             OpenAllBtn.Foreground = fgBrush;
             StudioBtn.Foreground = fgBrush;
-
-            int transparency = Math.Clamp(group.Transparency, 0, 92);
-            byte alpha = (byte)Math.Clamp((100 - transparency) * 255 / 100, 18, 250);
-
-            Color baseRgb = isLightGlass
-                ? Color.FromRgb(244, 247, 255)
-                : (isSlateGrey ? Color.FromRgb(34, 38, 48) : Color.FromRgb(14, 16, 24));
-
-            Color accent = ParseMediaColor(group.AccentColor);
-            RootCard.Background = CreateFrozenBrush(Color.FromArgb(alpha, baseRgb.R, baseRgb.G, baseRgb.B));
-            RootCard.BorderBrush = CreateFrozenBrush(Color.FromArgb(145, accent.R, accent.G, accent.B));
             GlassSheen.Visibility = isLightGlass ? Visibility.Collapsed : Visibility.Visible;
-
-            RunningBadge.Background = CreateFrozenBrush(Color.FromArgb(90, accent.R, accent.G, accent.B));
             RunningBadgeText.Foreground = isLightGlass ? LightBadgeForegroundBrush : Brushes.White;
 
             var openWindows = WindowService.GetOpenWindows();

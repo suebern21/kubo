@@ -56,10 +56,7 @@ namespace Kubo.Services
             {
                 if (resolved.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))
                 {
-                    byte[] icoBytes = File.ReadAllBytes(resolved);
-                    using var msIco = new MemoryStream(icoBytes);
-                    using var ico = new Icon(msIco, 128, 128);
-                    using var bmp = ico.ToBitmap();
+                    using var bmp = LoadImageFile(resolved);
                     using var scaled = ResizeHighQuality(bmp, targetSize, targetSize);
                     return BitmapToWpfSource(scaled);
                 }
@@ -79,6 +76,20 @@ namespace Kubo.Services
             {
                 return null;
             }
+        }
+
+        // Reads through memory so the user's image file is never left locked.
+        private static Bitmap LoadImageFile(string path)
+        {
+            using var ms = new MemoryStream(File.ReadAllBytes(path));
+            if (path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))
+            {
+                using var ico = new Icon(ms, 256, 256);
+                return ico.ToBitmap();
+            }
+
+            using var img = System.Drawing.Image.FromStream(ms);
+            return new Bitmap(img);
         }
 
         public static string BuildGroupIcon(GroupConfig group, string iconsDir)
@@ -157,21 +168,14 @@ namespace Kubo.Services
 
         private static void DrawCustomImageSmooth(Graphics g, string imagePath, Rectangle destRect, int radius)
         {
+            using var srcBmp = LoadImageFile(imagePath);
             if (imagePath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))
             {
-                byte[] icoBytes = File.ReadAllBytes(imagePath);
-                using var msIco = new MemoryStream(icoBytes);
-                using var ico = new Icon(msIco, 256, 256);
-                using var icoBmp = ico.ToBitmap();
-                using var scaled = ResizeHighQuality(icoBmp, destRect.Width, destRect.Height);
+                using var scaled = ResizeHighQuality(srcBmp, destRect.Width, destRect.Height);
                 g.DrawImage(scaled, destRect);
                 return;
             }
 
-            byte[] bytes = File.ReadAllBytes(imagePath);
-            using var ms = new MemoryStream(bytes);
-            using var rawImg = System.Drawing.Image.FromStream(ms);
-            using var srcBmp = new Bitmap(rawImg);
             DrawRoundedBitmapSmooth(g, srcBmp, destRect, radius);
         }
 
@@ -231,10 +235,7 @@ namespace Kubo.Services
                 {
                     if (customIcon.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))
                     {
-                        byte[] icoBytes = File.ReadAllBytes(customIcon);
-                        using var msIco = new MemoryStream(icoBytes);
-                        using var ico = new Icon(msIco, 128, 128);
-                        using var icoBmp = ico.ToBitmap();
+                        using var icoBmp = LoadImageFile(customIcon);
                         return ResizeHighQuality(icoBmp, size, size);
                     }
                     if (customIcon.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
@@ -244,10 +245,7 @@ namespace Kubo.Services
                     }
                     else
                     {
-                        byte[] bytes = File.ReadAllBytes(customIcon);
-                        using var ms = new MemoryStream(bytes);
-                        using var customImg = System.Drawing.Image.FromStream(ms);
-                        using var customBmp = new Bitmap(customImg);
+                        using var customBmp = LoadImageFile(customIcon);
                         var rounded = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                         using var rg = Graphics.FromImage(rounded);
                         ConfigureHighQuality(rg);

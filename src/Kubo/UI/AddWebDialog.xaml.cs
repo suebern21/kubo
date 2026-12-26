@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 namespace Kubo.UI
 {
@@ -21,16 +20,7 @@ namespace Kubo.UI
         private void AddWebDialog_Loaded(object sender, RoutedEventArgs e)
         {
             NameBox.Focus();
-            CardContainer.Opacity = 0;
-            CardContainer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)));
-            CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1.0, TimeSpan.FromMilliseconds(190))
-            {
-                EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 }
-            });
-            CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1.0, TimeSpan.FromMilliseconds(190))
-            {
-                EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 }
-            });
+            DialogAnimations.PlayEntrance(CardContainer, CardScale);
         }
 
         private void Inputs_TextChanged(object sender, TextChangedEventArgs e)

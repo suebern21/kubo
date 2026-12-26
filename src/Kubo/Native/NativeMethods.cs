@@ -39,7 +39,6 @@ namespace Kubo.Native
         public const uint SHCNF_FLUSH = 0x1000;
 
         public const uint NIM_ADD = 0x00000000;
-        public const uint NIM_MODIFY = 0x00000001;
         public const uint NIM_DELETE = 0x00000002;
         public const uint NIF_MESSAGE = 0x00000001;
         public const uint NIF_ICON = 0x00000002;
@@ -47,7 +46,6 @@ namespace Kubo.Native
 
         public const uint SIGDN_NORMALDISPLAY = 0x00000000;
         public const uint SIGDN_PARENTRELATIVEPARSING = 0x80018001;
-        public const uint SIGDN_DESKTOPABSOLUTEPARSING = 0x80028000;
 
         public const uint SHGFI_ICON = 0x000000100;
         public const uint SHGFI_LARGEICON = 0x000000000;

@@ -285,6 +285,7 @@ namespace Kubo
         private void OnConfigUpdated(GroupConfig? targetGroup, bool iconChanged, bool notifyShell)
         {
             _inputHooks?.SetKeyboardHookEnabled(ShouldEnableKeyboardHook());
+            if (_hoverTimer != null) _hoverTimer.IsEnabled = _config.HoverToOpen;
             _taskbarHider?.SyncHiddenWindows();
             _trayIcon?.RebuildMenu(_config.Groups);
 
@@ -439,7 +440,7 @@ namespace Kubo
         {
             _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(75) };
             _hoverTimer.Tick += HoverTimer_Tick;
-            _hoverTimer.Start();
+            _hoverTimer.IsEnabled = _config.HoverToOpen;
         }
 
         private void TriggerTaskbarRectsScan()

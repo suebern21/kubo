@@ -341,9 +341,8 @@ namespace Kubo.Models
             return safe;
         }
 
-        public string? RenameSavedImage(string oldPath, string newNameWithoutExt, out bool affectedAnyGroup)
+        public string? RenameSavedImage(string oldPath, string newNameWithoutExt)
         {
-            affectedAnyGroup = false;
             string resolvedOld = ResolveImagePath(oldPath);
             if (string.IsNullOrWhiteSpace(resolvedOld) || !File.Exists(resolvedOld))
                 return null;
@@ -374,12 +373,13 @@ namespace Kubo.Models
             }
 
             string storedDest = ToStoredImagePath(destPath);
+            bool modified = false;
             foreach (var g in Groups)
             {
                 if (MatchesPath(g.CustomIconPath, fullOld))
                 {
                     g.CustomIconPath = storedDest;
-                    affectedAnyGroup = true;
+                    modified = true;
                 }
 
                 foreach (var app in g.Apps)
@@ -387,12 +387,12 @@ namespace Kubo.Models
                     if (MatchesPath(app.CustomIconPath, fullOld))
                     {
                         app.CustomIconPath = storedDest;
-                        affectedAnyGroup = true;
+                        modified = true;
                     }
                 }
             }
 
-            if (affectedAnyGroup)
+            if (modified)
             {
                 Save();
             }
@@ -605,15 +605,5 @@ namespace Kubo.Models
         public string WindowTitleContains { get; set; } = string.Empty;
         public string CustomIconPath { get; set; } = string.Empty;
         public string BadgeColor { get; set; } = "#6366F1";
-
-        public string GetStudioDisplayName()
-        {
-            if (!string.IsNullOrWhiteSpace(OriginalName) &&
-                !OriginalName.Equals(Name, StringComparison.OrdinalIgnoreCase))
-            {
-                return $"{Name} ({OriginalName})";
-            }
-            return Name;
-        }
     }
 }

@@ -56,16 +56,7 @@ namespace Kubo.UI
 
         private void ImageGalleryDialog_Loaded(object sender, RoutedEventArgs e)
         {
-            CardContainer.Opacity = 0;
-            CardContainer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(145)));
-            CardScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1.0, TimeSpan.FromMilliseconds(185))
-            {
-                EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 }
-            });
-            CardScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1.0, TimeSpan.FromMilliseconds(185))
-            {
-                EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 }
-            });
+            DialogAnimations.PlayEntrance(CardContainer, CardScale);
         }
 
         private void RefreshGallery()
@@ -249,7 +240,7 @@ namespace Kubo.UI
             var dlg = new RenameImageDialog(currentName) { Owner = this };
             if (dlg.ShowDialog() != true) return;
 
-            string? renamedPath = _config.RenameSavedImage(fullPath, dlg.NewName, out _);
+            string? renamedPath = _config.RenameSavedImage(fullPath, dlg.NewName);
             if (!string.IsNullOrWhiteSpace(renamedPath) && !renamedPath.Equals(fullPath, StringComparison.OrdinalIgnoreCase))
             {
                 ModifiedAnyImage = true;

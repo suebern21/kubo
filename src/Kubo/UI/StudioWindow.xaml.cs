@@ -87,6 +87,7 @@ namespace Kubo.UI
                 _onHidePreview();
             };
 
+            VersionText.Text = $"v{typeof(App).Assembly.GetName().Version?.ToString(3)}";
             BuildColorSwatches();
             _isLoadingUi = true;
             HoverCheck.IsChecked = _config.HoverToOpen;
@@ -136,6 +137,24 @@ namespace Kubo.UI
             _dirtyIconGroupIds.Remove(_selectedGroup.Id);
             _config.Save();
             _onConfigUpdated(_selectedGroup, true, notifyShell);
+        }
+
+        private void CommitAppsChange(bool touchesMosaic)
+        {
+            if (_selectedGroup == null) return;
+
+            RefreshAppsList();
+            RefreshGroupIconPreview();
+            RefreshSidebarLabels();
+            if (touchesMosaic && _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase))
+            {
+                MarkSelectedIconDirtyAndSync(true);
+            }
+            else
+            {
+                _config.Save();
+                _onConfigUpdated(_selectedGroup, false, false);
+            }
         }
 
         public bool IsPointInsideColorPicker(NativeMethods.POINT pt)
@@ -726,11 +745,7 @@ namespace Kubo.UI
                 upBtn.Click += (_, _) =>
                 {
                     (_selectedGroup.Apps[idx - 1], _selectedGroup.Apps[idx]) = (_selectedGroup.Apps[idx], _selectedGroup.Apps[idx - 1]);
-                    RefreshAppsList();
-                    RefreshGroupIconPreview();
-                    bool iconAffected = _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) && idx <= 4;
-                    if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                    else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                    CommitAppsChange(idx <= 4);
                 };
 
                 var downBtn = MakeVectorActionBtn("M 1,2 L 5,6 L 9,2", "Mover abajo", rowActionStyle);
@@ -738,11 +753,7 @@ namespace Kubo.UI
                 downBtn.Click += (_, _) =>
                 {
                     (_selectedGroup.Apps[idx + 1], _selectedGroup.Apps[idx]) = (_selectedGroup.Apps[idx], _selectedGroup.Apps[idx + 1]);
-                    RefreshAppsList();
-                    RefreshGroupIconPreview();
-                    bool iconAffected = _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) && idx < 4;
-                    if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                    else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                    CommitAppsChange(idx < 4);
                 };
 
                 var editBtn = MakeVectorActionBtn("M 1.5,9.5 L 2.2,6.8 L 7.5,1.5 L 9.5,3.5 L 4.2,8.8 Z", "Editar nombre e icono", rowActionStyle);
@@ -760,13 +771,7 @@ namespace Kubo.UI
                         app.Name = dlg.UpdatedName;
                         app.CustomIconPath = dlg.UpdatedIconPath;
                         IconForge.ClearCache();
-                        RefreshAppsList();
-                        RefreshGroupIconPreview();
-                        bool iconAffected = !string.Equals(prevIcon, app.CustomIconPath, StringComparison.OrdinalIgnoreCase) &&
-                                            _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) &&
-                                            idx < 4;
-                        if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                        else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                        CommitAppsChange(!string.Equals(prevIcon, app.CustomIconPath, StringComparison.OrdinalIgnoreCase) && idx < 4);
                     }
                 };
 
@@ -774,12 +779,7 @@ namespace Kubo.UI
                 delBtn.Click += (_, _) =>
                 {
                     _selectedGroup.Apps.RemoveAt(idx);
-                    RefreshAppsList();
-                    RefreshGroupIconPreview();
-                    RefreshSidebarLabels();
-                    bool iconAffected = _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) && idx < 4;
-                    if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                    else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                    CommitAppsChange(idx < 4);
                 };
 
                 actions.Children.Add(upBtn);
@@ -829,9 +829,12 @@ namespace Kubo.UI
             _selectedGroup.HideFromTaskbarWhenOpen = HideTaskbarCheck.IsChecked == true;
 
             EditorHeaderText.Text = _selectedGroup.Name;
-            UpdateColorWheelButtonTint(_selectedGroup.AccentColor);
-            RefreshGroupIconPreview();
             RefreshSidebarLabels();
+            if (sender == AccentBox)
+            {
+                UpdateColorWheelButtonTint(_selectedGroup.AccentColor);
+                RefreshGroupIconPreview();
+            }
 
             if (sender == AccentBox && _selectedGroup.AccentColor.StartsWith("#") && _selectedGroup.AccentColor.Length == 7)
             {
@@ -1013,12 +1016,7 @@ namespace Kubo.UI
 
                 if (added > 0)
                 {
-                    RefreshAppsList();
-                    RefreshGroupIconPreview();
-                    RefreshSidebarLabels();
-                    bool iconAffected = _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) && prevCount < 4;
-                    if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                    else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                    CommitAppsChange(prevCount < 4);
                 }
             }
 
@@ -1043,12 +1041,7 @@ namespace Kubo.UI
                 {
                     AddFileEntry(file);
                 }
-                RefreshAppsList();
-                RefreshGroupIconPreview();
-                RefreshSidebarLabels();
-                bool iconAffected = _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) && prevCount < 4;
-                if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                CommitAppsChange(prevCount < 4);
             }
         }
 
@@ -1068,12 +1061,7 @@ namespace Kubo.UI
                     WindowTitleContains = dlg.WebName,
                     BadgeColor = SwatchColors[_selectedGroup.Apps.Count % SwatchColors.Length]
                 });
-                RefreshAppsList();
-                RefreshGroupIconPreview();
-                RefreshSidebarLabels();
-                bool iconAffected = _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) && prevCount < 4;
-                if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                CommitAppsChange(prevCount < 4);
             }
         }
 
@@ -1117,12 +1105,7 @@ namespace Kubo.UI
                 {
                     AddFileEntry(f);
                 }
-                RefreshAppsList();
-                RefreshGroupIconPreview();
-                RefreshSidebarLabels();
-                bool iconAffected = _selectedGroup.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase) && prevCount < 4;
-                if (iconAffected) MarkSelectedIconDirtyAndSync(true);
-                else { _config.Save(); _onConfigUpdated(_selectedGroup, false, false); }
+                CommitAppsChange(prevCount < 4);
             }
         }
 
@@ -1230,7 +1213,7 @@ namespace Kubo.UI
         private void OpenShortcutsBtn_Click(object sender, RoutedEventArgs e)
         {
             FlushDebouncedSave();
-            _onConfigUpdated(null, true, false);
+            _onConfigUpdated(null, false, false);
             Process.Start(new ProcessStartInfo
             {
                 FileName = KuboConfig.ShortcutsDir,

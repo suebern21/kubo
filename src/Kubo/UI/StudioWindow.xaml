@@ -206,7 +206,7 @@
                                UseLayoutRounding="True"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="KUBO STUDIO" FontSize="15" FontWeight="Bold" Foreground="White"/>
-                            <TextBlock Text="v1.1.1" FontSize="11" Foreground="#8A96B0"/>
+                            <TextBlock x:Name="VersionText" FontSize="11" Foreground="#8A96B0"/>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>

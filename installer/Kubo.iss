@@ -1,5 +1,5 @@
 #define MyAppName "Kubo"
-#define MyAppVersion "1.1.1"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "Kubo"
 #define MyAppExeName "Kubo.exe"
 
