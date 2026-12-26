@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -13,7 +14,8 @@ namespace Kubo
     public static class Program
     {
         public const string MutexName = "Kubo_TaskbarLauncher_SingleInstance";
-        public const string PipeName = "Kubo_TaskbarLauncher_Pipe";
+        // Pipe names are shared by every signed-in user, unlike the mutex.
+        public static readonly string PipeName = $"Kubo_TaskbarLauncher_Pipe_{Process.GetCurrentProcess().SessionId}";
 
         [StructLayout(LayoutKind.Sequential)]
         private struct MSG
@@ -52,6 +54,7 @@ namespace Kubo
                 if (isExit)
                 {
                     SendCommand("EXIT");
+                    WaitForRunningInstanceToClose(mutex);
                 }
                 else if (!isSilent)
                 {
@@ -73,6 +76,18 @@ namespace Kubo
             app.Run();
         }
 
+        // The installer replaces files as soon as --exit returns.
+        private static void WaitForRunningInstanceToClose(Mutex mutex)
+        {
+            try
+            {
+                mutex.WaitOne(8000);
+            }
+            catch (AbandonedMutexException)
+            {
+            }
+        }
+
         private static string ParseGroupArg(string[] args)
         {
             for (int i = 0; i < args.Length - 1; i++)
@@ -89,7 +104,7 @@ namespace Kubo
         {
             try
             {
-                using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
+                using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
                 client.Connect(300);
                 using var writer = new StreamWriter(client) { AutoFlush = true };
                 writer.WriteLine(command);

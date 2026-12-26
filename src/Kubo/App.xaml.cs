@@ -689,11 +689,14 @@ namespace Kubo
                         PipeDirection.In,
                         1,
                         PipeTransmissionMode.Byte,
-                        PipeOptions.Asynchronous);
+                        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
 
                     await server.WaitForConnectionAsync(ct);
+                    // A client that connects and stays silent must not block the taskbar clicks behind it.
+                    using var readTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    readTimeout.CancelAfter(2000);
                     using var reader = new StreamReader(server);
-                    string? msg = await reader.ReadLineAsync(ct);
+                    string? msg = await reader.ReadLineAsync(readTimeout.Token);
                     if (string.IsNullOrWhiteSpace(msg)) continue;
 
                     Dispatcher.Invoke(() =>
@@ -726,7 +729,7 @@ namespace Kubo
                         }
                     });
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
                     break;
                 }
