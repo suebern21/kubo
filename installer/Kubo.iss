@@ -45,23 +45,27 @@ Filename: "{app}\{#MyAppExeName}"; Parameters: "--exit"; Flags: runhidden waitun
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Kubo.exe"; Flags: runhidden; RunOnceId: "FallbackKillKubo"
 
 [Code]
+const
+  RunningMutex = 'Kubo_TaskbarLauncher_SingleInstance';
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode, Attempt: Integer;
-  ExePath: String;
 begin
-  if CurStep = ssInstall then
+  // Versions before 1.1 open Kubo instead of understanding --exit, so only ask a running one and never wait on the call.
+  if (CurStep = ssInstall) and CheckForMutexes(RunningMutex) then
   begin
-    ExePath := ExpandConstant('{app}\{#MyAppExeName}');
-    if FileExists(ExePath) then
+    Exec(ExpandConstant('{app}\{#MyAppExeName}'), '--exit', '', SW_HIDE, ewNoWait, ResultCode);
+    for Attempt := 1 to 40 do
     begin
-      Exec(ExePath, '--exit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      for Attempt := 1 to 40 do
-      begin
-        if not CheckForMutexes('Kubo_TaskbarLauncher_SingleInstance') then
-          Break;
-        Sleep(200);
-      end;
+      if not CheckForMutexes(RunningMutex) then
+        Break;
+      Sleep(200);
+    end;
+    if CheckForMutexes(RunningMutex) then
+    begin
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyAppExeName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Sleep(500);
     end;
   end;
 end;
