@@ -81,8 +81,9 @@ namespace Kubo.UI
             };
             Closed += (_, _) =>
             {
-                FlushDebouncedSave();
                 CancelColorPickerIfOpen();
+                FlushDebouncedSave();
+                ApplyPendingIconChanges();
                 _onHidePreview();
             };
 
@@ -113,6 +114,19 @@ namespace Kubo.UI
             _hasPendingDebouncedSave = false;
             _config.Save();
             _onConfigUpdated(null, false, false);
+        }
+
+        // Accent color edits only redraw the taskbar icon here, not on every live preview step.
+        private bool ApplyPendingIconChanges()
+        {
+            var pending = _config.Groups.FindAll(g => _dirtyIconGroupIds.Contains(g.Id));
+            _dirtyIconGroupIds.Clear();
+            if (pending.Count == 0) return false;
+
+            pending.ForEach(g => g.IconVersion++);
+            _config.Save();
+            pending.ForEach(g => _onConfigUpdated(g, true, true));
+            return true;
         }
 
         private void MarkSelectedIconDirtyAndSync(bool notifyShell)
@@ -1164,14 +1178,7 @@ namespace Kubo.UI
             _hasPendingDebouncedSave = false;
             _config.Save();
 
-            bool hadDirtyIcon = _selectedGroup != null && _dirtyIconGroupIds.Remove(_selectedGroup.Id);
-            if (hadDirtyIcon && _selectedGroup != null)
-            {
-                _selectedGroup.IconVersion++;
-                _config.Save();
-                _onConfigUpdated(_selectedGroup, true, true);
-            }
-            else
+            if (!ApplyPendingIconChanges())
             {
                 _onConfigUpdated(_selectedGroup, false, false);
             }
