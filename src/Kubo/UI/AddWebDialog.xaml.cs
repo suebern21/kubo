@@ -54,22 +54,20 @@ namespace Kubo.UI
                 rawUrl = "https://" + rawUrl;
             }
 
+            if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri))
+            {
+                UrlBox.Focus();
+                UrlBox.SelectAll();
+                return;
+            }
+
             string rawName = NameBox.Text.Trim();
             if (string.IsNullOrWhiteSpace(rawName))
             {
-                try
-                {
-                    var uri = new Uri(rawUrl);
-                    string host = uri.Host.Replace("www.", string.Empty);
-                    int dot = host.IndexOf('.');
-                    rawName = dot > 0 ? host.Substring(0, dot) : host;
-                    if (!string.IsNullOrEmpty(rawName))
-                        rawName = char.ToUpperInvariant(rawName[0]) + rawName.Substring(1);
-                }
-                catch
-                {
-                    rawName = "Web";
-                }
+                string host = uri.Host.Replace("www.", string.Empty);
+                int dot = host.IndexOf('.');
+                rawName = dot > 0 ? host.Substring(0, dot) : host;
+                rawName = rawName.Length > 0 ? char.ToUpperInvariant(rawName[0]) + rawName.Substring(1) : "Web";
             }
 
             WebName = rawName;

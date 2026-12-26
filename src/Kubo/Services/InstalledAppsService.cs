@@ -312,7 +312,7 @@ namespace Kubo.Services
             if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
                 return;
 
-            var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+            var option = new EnumerationOptions { RecurseSubdirectories = recursive, IgnoreInaccessible = true };
             IEnumerable<string> shortcutFiles;
             try
             {

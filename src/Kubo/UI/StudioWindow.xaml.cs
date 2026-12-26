@@ -1001,7 +1001,7 @@ namespace Kubo.UI
                 int added = 0;
                 foreach (var app in picker.SelectedApps)
                 {
-                    string badge = SwatchColors[(_selectedGroup.Apps.Count + added) % SwatchColors.Length];
+                    string badge = SwatchColors[_selectedGroup.Apps.Count % SwatchColors.Length];
                     _selectedGroup.Apps.Add(app.ToAppEntry(badge));
                     added++;
                 }
