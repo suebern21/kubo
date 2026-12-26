@@ -6,6 +6,8 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Kubo.Native;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Kubo
 {
     public static class Program

@@ -43,13 +43,15 @@ namespace Kubo.Services
                         if (line.StartsWith("URL=", StringComparison.OrdinalIgnoreCase))
                         {
                             string url = line.Substring(4).Trim();
-                            if (!string.IsNullOrWhiteSpace(url))
+                            // file: links keep pointing at the .url so Windows still applies its own security checks.
+                            if (!string.IsNullOrWhiteSpace(url) && !url.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
                                 info.TargetPath = url;
                         }
                         else if (line.StartsWith("IconFile=", StringComparison.OrdinalIgnoreCase))
                         {
                             string iconFile = line.Substring(9).Trim().Trim('"');
-                            if (File.Exists(iconFile))
+                            // Probing a network path would send the user's credentials to that server.
+                            if (!iconFile.StartsWith(@"\\") && !iconFile.StartsWith("//") && File.Exists(iconFile))
                                 info.IconPath = iconFile;
                         }
                     }

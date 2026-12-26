@@ -39,6 +39,9 @@ namespace Kubo.Services
 
         private const string AppsFolderPrefix = "shell:AppsFolder\\";
 
+        private static readonly string ExplorerPath =
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+
         private static readonly HashSet<string> BrowserProcesses = new(StringComparer.OrdinalIgnoreCase)
         {
             "msedge", "chrome", "brave", "firefox", "opera", "vivaldi"
@@ -72,7 +75,8 @@ namespace Kubo.Services
         public static string ResolveExecutablePath(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-            if (File.Exists(path)) return path;
+            // A bare name must never pick up a file planted in the current directory.
+            if (Path.IsPathFullyQualified(path) && File.Exists(path)) return path;
 
             string fileName = Path.GetFileName(path);
             if (!string.IsNullOrWhiteSpace(fileName))
@@ -619,7 +623,7 @@ namespace Kubo.Services
                 {
                     Process.Start(new ProcessStartInfo
                     {
-                        FileName = "explorer.exe",
+                        FileName = ExplorerPath,
                         Arguments = app.Path,
                         UseShellExecute = true
                     });
@@ -638,7 +642,7 @@ namespace Kubo.Services
                 }
 
                 string resolved = ResolveExecutablePath(app.Path);
-                if (!File.Exists(resolved))
+                if (!Path.IsPathFullyQualified(resolved) || !File.Exists(resolved))
                 {
                     errorReason = $"No se encontró el archivo:\n{app.Path}";
                     return false;
@@ -740,7 +744,7 @@ namespace Kubo.Services
             {
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "explorer.exe",
+                    FileName = ExplorerPath,
                     Arguments = $"/select,\"{filePath}\"",
                     UseShellExecute = true
                 });

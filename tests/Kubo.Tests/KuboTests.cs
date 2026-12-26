@@ -97,6 +97,40 @@ namespace Kubo.Tests
         }
 
         [Fact]
+        public void BareProgramNameIgnoresTheCurrentDirectory()
+        {
+            string previous = Environment.CurrentDirectory;
+            File.WriteAllText(Path.Combine(DataDir, "planted-tool.exe"), string.Empty);
+            File.WriteAllText(Path.Combine(DataDir, "notepad.exe"), string.Empty);
+            try
+            {
+                Environment.CurrentDirectory = DataDir;
+
+                Assert.False(WindowService.LaunchAppEntry(new AppEntry { Path = "planted-tool.exe" }, out string? error));
+                Assert.NotNull(error);
+                Assert.False(WindowService.ResolveExecutablePath("notepad.exe").StartsWith(DataDir, StringComparison.OrdinalIgnoreCase));
+            }
+            finally
+            {
+                Environment.CurrentDirectory = previous;
+            }
+        }
+
+        [Theory]
+        [InlineData("https://example.com/", "https://example.com/")]
+        [InlineData("file://server/share/tool.exe", null)]
+        public void InternetShortcutOnlyExposesNonFileLinks(string url, string? expected)
+        {
+            string path = Path.Combine(DataDir, "link.url");
+            File.WriteAllText(path, $"[InternetShortcut]\nURL={url}\nIconFile=\\\\server\\share\\a.ico");
+
+            var resolved = ShortcutService.ResolveFileOrShortcut(path);
+
+            Assert.Equal(expected ?? path, resolved.TargetPath);
+            Assert.Equal(string.Empty, resolved.IconPath);
+        }
+
+        [Fact]
         public void GroupIconContainsEverySize()
         {
             var group = ConfigWith("Juegos").Groups[0];
