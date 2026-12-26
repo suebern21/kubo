@@ -12,6 +12,11 @@ namespace Kubo.Models
     {
         private static readonly string[] AllowedImageExts = { ".png", ".jpg", ".jpeg", ".ico", ".bmp" };
         private static readonly object _saveLock = new object();
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            WriteIndented = true,
+            PropertyNameCaseInsensitive = true
+        };
 
         public bool HoverToOpen { get; set; } = true;
         public int HoverDelayMs { get; set; } = 150;
@@ -21,11 +26,17 @@ namespace Kubo.Models
         public List<string> RecentColors { get; set; } = new List<string>();
         public List<GroupConfig> Groups { get; set; } = new List<GroupConfig>();
 
-        public static string DataDir => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Kubo");
+        // KUBO_DATA_DIR keeps tests and development runs away from the user's real folders.
+        private static readonly string? CustomDataDir = Environment.GetEnvironmentVariable("KUBO_DATA_DIR");
+
+        public static bool UsesCustomDataDir => !string.IsNullOrWhiteSpace(CustomDataDir);
+
+        public static string DataDir { get; } = UsesCustomDataDir
+            ? Path.GetFullPath(CustomDataDir!)
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kubo");
 
         public static string ConfigPath => Path.Combine(DataDir, "grupos.json");
+        public static string BackupPath => Path.Combine(DataDir, "grupos.bak.json");
         public static string IconsDir => Path.Combine(DataDir, "Icons");
         public static string SavedImagesDir => Path.Combine(DataDir, "SavedImages");
         public static string ShortcutsDir => Path.Combine(DataDir, "Shortcuts");
@@ -137,83 +148,112 @@ namespace Kubo.Models
                 return sample;
             }
 
-            try
+            var cfg = TryRead(ConfigPath);
+            if (cfg == null)
             {
-                string json = File.ReadAllText(ConfigPath);
-                var cfg = JsonSerializer.Deserialize<KuboConfig>(json, new JsonSerializerOptions
+                // Set the unreadable file aside so the recovered config never overwrites the user's folders.
+                string damagedPath = Path.Combine(DataDir, $"grupos.damaged-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+                try
                 {
-                    PropertyNameCaseInsensitive = true
-                });
-                if (cfg == null || cfg.Groups.Count == 0)
+                    File.Move(ConfigPath, damagedPath, overwrite: true);
+                }
+                catch (Exception ex)
                 {
-                    var def = CreateDefaultConfig();
-                    def.Save();
-                    return def;
+                    LogError("KuboConfig.PreserveDamagedConfig", ex);
                 }
 
-                cfg.RecentColors ??= new List<string>();
-                bool normalizedPaths = false;
-
-                foreach (var g in cfg.Groups)
-                {
-                    if (string.IsNullOrWhiteSpace(g.GlassMode) ||
-                        g.GlassMode.Equals("AcrylicDark", StringComparison.OrdinalIgnoreCase) ||
-                        g.GlassMode.Equals("AcrylicWin11", StringComparison.OrdinalIgnoreCase) ||
-                        g.GlassMode.Equals("Mica", StringComparison.OrdinalIgnoreCase))
-                    {
-                        g.GlassMode = "GlassDark";
-                    }
-                    else if (g.GlassMode.Equals("AcrylicLight", StringComparison.OrdinalIgnoreCase))
-                    {
-                        g.GlassMode = "GlassLight";
-                    }
-
-                    string storedGroupImg = ToStoredImagePath(g.CustomIconPath);
-                    if (!string.Equals(storedGroupImg, g.CustomIconPath, StringComparison.Ordinal))
-                    {
-                        g.CustomIconPath = storedGroupImg;
-                        normalizedPaths = true;
-                    }
-
-                    string resolvedGroupImg = ResolveImagePath(g.CustomIconPath);
-                    if (string.IsNullOrWhiteSpace(g.IconMode))
-                    {
-                        g.IconMode = !string.IsNullOrWhiteSpace(resolvedGroupImg) && File.Exists(resolvedGroupImg)
-                            ? "Image"
-                            : "Mosaic";
-                    }
-
-                    g.ShowLabels = cfg.ShowLabels;
-
-                    foreach (var app in g.Apps)
-                    {
-                        if (string.IsNullOrWhiteSpace(app.OriginalName))
-                        {
-                            app.OriginalName = app.Name;
-                        }
-
-                        string storedAppImg = ToStoredImagePath(app.CustomIconPath);
-                        if (!string.Equals(storedAppImg, app.CustomIconPath, StringComparison.Ordinal))
-                        {
-                            app.CustomIconPath = storedAppImg;
-                            normalizedPaths = true;
-                        }
-                    }
-
-                    g.Transparency = Math.Clamp(g.Transparency, 0, 92);
-                }
-
-                if (normalizedPaths)
-                {
-                    cfg.Save();
-                }
-
+                cfg = TryRead(BackupPath) is { Groups.Count: > 0 } backup ? backup : CreateDefaultConfig();
+                NormalizeEntries(cfg);
+                cfg.Save();
                 return cfg;
             }
-            catch
+
+            if (cfg.Groups.Count == 0)
             {
-                return CreateDefaultConfig();
+                var def = CreateDefaultConfig();
+                def.Save();
+                return def;
             }
+
+            if (NormalizeEntries(cfg))
+            {
+                cfg.Save();
+            }
+            return cfg;
+        }
+
+        private static KuboConfig? TryRead(string path)
+        {
+            try
+            {
+                var cfg = JsonSerializer.Deserialize<KuboConfig>(File.ReadAllText(path), JsonOptions);
+                cfg?.Groups?.RemoveAll(g => g == null);
+                return cfg?.Groups == null ? null : cfg;
+            }
+            catch (Exception ex)
+            {
+                LogError($"KuboConfig.TryRead({Path.GetFileName(path)})", ex);
+                return null;
+            }
+        }
+
+        private static bool NormalizeEntries(KuboConfig cfg)
+        {
+            cfg.RecentColors ??= new List<string>();
+            bool normalizedPaths = false;
+
+            foreach (var g in cfg.Groups)
+            {
+                g.Apps ??= new List<AppEntry>();
+                g.Apps.RemoveAll(a => a == null);
+                if (string.IsNullOrWhiteSpace(g.GlassMode) ||
+                    g.GlassMode.Equals("AcrylicDark", StringComparison.OrdinalIgnoreCase) ||
+                    g.GlassMode.Equals("AcrylicWin11", StringComparison.OrdinalIgnoreCase) ||
+                    g.GlassMode.Equals("Mica", StringComparison.OrdinalIgnoreCase))
+                {
+                    g.GlassMode = "GlassDark";
+                }
+                else if (g.GlassMode.Equals("AcrylicLight", StringComparison.OrdinalIgnoreCase))
+                {
+                    g.GlassMode = "GlassLight";
+                }
+
+                string storedGroupImg = ToStoredImagePath(g.CustomIconPath);
+                if (!string.Equals(storedGroupImg, g.CustomIconPath, StringComparison.Ordinal))
+                {
+                    g.CustomIconPath = storedGroupImg;
+                    normalizedPaths = true;
+                }
+
+                string resolvedGroupImg = ResolveImagePath(g.CustomIconPath);
+                if (string.IsNullOrWhiteSpace(g.IconMode))
+                {
+                    g.IconMode = !string.IsNullOrWhiteSpace(resolvedGroupImg) && File.Exists(resolvedGroupImg)
+                        ? "Image"
+                        : "Mosaic";
+                }
+
+                g.ShowLabels = cfg.ShowLabels;
+
+                foreach (var app in g.Apps)
+                {
+                    if (string.IsNullOrWhiteSpace(app.OriginalName))
+                    {
+                        app.OriginalName = app.Name;
+                    }
+
+                    string storedAppImg = ToStoredImagePath(app.CustomIconPath);
+                    if (!string.Equals(storedAppImg, app.CustomIconPath, StringComparison.Ordinal))
+                    {
+                        app.CustomIconPath = storedAppImg;
+                        normalizedPaths = true;
+                    }
+                }
+
+                g.Transparency = Math.Clamp(g.Transparency, 0, 92);
+            }
+
+            return normalizedPaths;
         }
 
         public static List<string> GetSavedImages()
@@ -431,16 +471,20 @@ namespace Kubo.Models
                 try
                 {
                     Directory.CreateDirectory(DataDir);
-                    string json = JsonSerializer.Serialize(this, new JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
                     string tmp = ConfigPath + ".tmp";
-                    File.WriteAllText(tmp, json);
-                    File.Move(tmp, ConfigPath, overwrite: true);
+                    File.WriteAllText(tmp, JsonSerializer.Serialize(this, JsonOptions));
+                    if (File.Exists(ConfigPath))
+                    {
+                        File.Replace(tmp, ConfigPath, BackupPath);
+                    }
+                    else
+                    {
+                        File.Move(tmp, ConfigPath);
+                    }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    LogError("KuboConfig.Save", ex);
                 }
             }
         }
