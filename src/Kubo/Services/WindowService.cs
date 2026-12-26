@@ -44,7 +44,7 @@ namespace Kubo.Services
 
         private static readonly HashSet<string> BrowserProcesses = new(StringComparer.OrdinalIgnoreCase)
         {
-            "msedge", "chrome", "brave", "firefox", "opera", "vivaldi"
+            "msedge", "chrome", "chromium", "brave", "firefox", "librewolf", "waterfox", "zen", "opera", "vivaldi", "arc"
         };
 
         private static NativeMethods.ITaskbarList? _taskbarList;
@@ -435,8 +435,13 @@ namespace Kubo.Services
 
         public static bool TaskbarButtonMatchesGroupExactId(TaskbarButtonHit hit, GroupConfig group)
         {
-            return !string.IsNullOrWhiteSpace(hit.AutomationId) &&
-                   hit.AutomationId.Contains($"Kubo.TaskbarGroup.{group.Id}", StringComparison.OrdinalIgnoreCase);
+            string expected = $"Kubo.TaskbarGroup.{group.Id}";
+            int start = hit.AutomationId.IndexOf(expected, StringComparison.OrdinalIgnoreCase);
+            if (start < 0) return false;
+
+            // "ia" must not match the button of "ia2".
+            int end = start + expected.Length;
+            return end == hit.AutomationId.Length || !(char.IsLetterOrDigit(hit.AutomationId[end]) || hit.AutomationId[end] is '_' or '-' or '.');
         }
 
         public static bool TaskbarButtonMatchesGroupName(TaskbarButtonHit hit, GroupConfig group)
@@ -572,6 +577,7 @@ namespace Kubo.Services
                 if (isWeb)
                 {
                     if (!string.IsNullOrWhiteSpace(fallbackToken) &&
+                        BrowserProcesses.Contains(win.ProcessName) &&
                         win.Title.Contains(fallbackToken, StringComparison.OrdinalIgnoreCase))
                     {
                         return win;

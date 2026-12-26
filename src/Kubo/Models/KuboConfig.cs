@@ -539,11 +539,7 @@ namespace Kubo.Models
 
         private static KuboConfig CreateDefaultConfig()
         {
-            string edgePath = WindowService.ResolveExecutablePath("msedge.exe");
-            string notepadPath = WindowService.ResolveExecutablePath("notepad.exe");
-            string calcPath = WindowService.ResolveExecutablePath("calc.exe");
-            string paintPath = WindowService.ResolveExecutablePath("mspaint.exe");
-
+            // Bare names are resolved on launch: a stored Store path would break with the app's next update.
             return new KuboConfig
             {
                 HoverToOpen = true,
@@ -573,7 +569,7 @@ namespace Kubo.Models
                             {
                                 Name = "Microsoft Edge",
                                 OriginalName = "Microsoft Edge",
-                                Path = edgePath,
+                                Path = "msedge.exe",
                                 ProcessName = "msedge",
                                 BadgeColor = "#0EA5E9"
                             },
@@ -581,7 +577,7 @@ namespace Kubo.Models
                             {
                                 Name = "Bloc de Notas",
                                 OriginalName = "Bloc de Notas",
-                                Path = notepadPath,
+                                Path = "notepad.exe",
                                 ProcessName = "notepad",
                                 BadgeColor = "#38BDF8"
                             },
@@ -589,7 +585,7 @@ namespace Kubo.Models
                             {
                                 Name = "Calculadora",
                                 OriginalName = "Calculadora",
-                                Path = calcPath,
+                                Path = "calc.exe",
                                 ProcessName = "CalculatorApp",
                                 BadgeColor = "#8B5CF6"
                             },
@@ -597,7 +593,7 @@ namespace Kubo.Models
                             {
                                 Name = "Paint",
                                 OriginalName = "Paint",
-                                Path = paintPath,
+                                Path = "mspaint.exe",
                                 ProcessName = "mspaint",
                                 BadgeColor = "#10B981"
                             }

@@ -162,6 +162,24 @@ namespace Kubo.Tests
         }
 
         [Fact]
+        public void WebPageOnlyMatchesBrowserWindows()
+        {
+            var web = new AppEntry { Name = "YouTube", Path = "https://youtube.com", WindowTitleContains = "YouTube" };
+            var editor = new RunningWindowInfo { ProcessName = "notepad", Title = "ideas YouTube.txt" };
+            var browser = new RunningWindowInfo { ProcessName = "chrome", Title = "YouTube - Google Chrome" };
+
+            Assert.Same(browser, WindowService.FindRunningWindow(web, new List<RunningWindowInfo> { editor, browser }));
+        }
+
+        [Theory]
+        [InlineData("Appid: Kubo.TaskbarGroup.ia", true)]
+        [InlineData("Appid: Kubo.TaskbarGroup.ia2", false)]
+        [InlineData("", false)]
+        public void TaskbarButtonMatchesTheWholeId(string automationId, bool expected) =>
+            Assert.Equal(expected, WindowService.TaskbarButtonMatchesGroupExactId(
+                new TaskbarButtonHit { AutomationId = automationId }, new GroupConfig { Id = "ia" }));
+
+        [Fact]
         public void GroupIconContainsEverySize()
         {
             var group = ConfigWith("Juegos").Groups[0];
