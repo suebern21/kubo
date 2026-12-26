@@ -96,7 +96,7 @@ namespace Kubo.Services
 
         private static void ScanOpenWindows(List<DiscoveredApp> found, HashSet<string> seenKeys)
         {
-            foreach (var win in WindowService.GetOpenWindows(includeExePath: true))
+            foreach (var win in WindowService.GetOpenWindows())
             {
                 if (string.IsNullOrWhiteSpace(win.Title)) continue;
                 string cleanTitle = win.Title.Trim();

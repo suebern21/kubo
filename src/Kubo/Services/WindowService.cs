@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -19,6 +18,7 @@ namespace Kubo.Services
         public string ProcessName { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
         public string ExecutablePath { get; set; } = string.Empty;
+        public string AppUserModelId { get; set; } = string.Empty;
         public bool IsMinimized { get; set; }
     }
 
@@ -37,7 +37,13 @@ namespace Kubo.Services
         private const string PersonalizeRegKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
         private const string AppPathsRegKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths";
 
-        private static readonly ConcurrentDictionary<uint, (string ProcessName, string ExePath)> _processCache = new();
+        private const string AppsFolderPrefix = "shell:AppsFolder\\";
+
+        private static readonly HashSet<string> BrowserProcesses = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "msedge", "chrome", "brave", "firefox", "opera", "vivaldi"
+        };
+
         private static NativeMethods.ITaskbarList? _taskbarList;
 
         private static NativeMethods.ITaskbarList? GetTaskbarList()
@@ -441,52 +447,60 @@ namespace Kubo.Services
                    b.StartsWith(g + " (", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static (string ProcessName, string ExePath) QueryProcessInfo(uint pid)
+        private static (string ProcessName, string ExePath, string AppUserModelId) QueryProcessInfo(uint pid)
         {
-            if (_processCache.Count > 256)
-            {
-                _processCache.Clear();
-            }
-
-            if (_processCache.TryGetValue(pid, out var cached))
-                return cached;
-
-            string exePath = string.Empty;
-            string procName = string.Empty;
-
             IntPtr hProc = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-            if (hProc != IntPtr.Zero)
+            if (hProc == IntPtr.Zero) return (string.Empty, string.Empty, string.Empty);
+
+            try
             {
+                string exePath = string.Empty;
+                uint capacity = 1024;
+                var sb = new StringBuilder((int)capacity);
+                if (NativeMethods.QueryFullProcessImageName(hProc, 0, sb, ref capacity))
+                {
+                    exePath = sb.ToString();
+                }
+
+                uint idLength = 256;
+                var id = new StringBuilder((int)idLength);
+                string appId = NativeMethods.GetApplicationUserModelId(hProc, ref idLength, id) == 0 ? id.ToString() : string.Empty;
+
+                return (Path.GetFileNameWithoutExtension(exePath), exePath, appId);
+            }
+            finally
+            {
+                NativeMethods.CloseHandle(hProc);
+            }
+        }
+
+        // UWP windows belong to ApplicationFrameHost and installed web apps to the browser; both label the window itself.
+        private static string GetWindowAppUserModelId(IntPtr hWnd)
+        {
+            Guid iid = NativeMethods.IID_IPropertyStore;
+            if (NativeMethods.SHGetPropertyStoreForWindow(hWnd, ref iid, out var store) != 0 || store == null)
+                return string.Empty;
+
+            try
+            {
+                var key = NativeMethods.PKEY_AppUserModel_ID;
+                if (store.GetValue(ref key, out var value) != 0) return string.Empty;
                 try
                 {
-                    uint capacity = 512;
-                    var sb = new StringBuilder((int)capacity);
-                    if (NativeMethods.QueryFullProcessImageName(hProc, 0, sb, ref capacity) && capacity > 0)
-                    {
-                        exePath = sb.ToString();
-                        procName = Path.GetFileNameWithoutExtension(exePath);
-                    }
+                    return value.vt == 31 ? Marshal.PtrToStringUni(value.ptr) ?? string.Empty : string.Empty;
                 }
                 finally
                 {
-                    NativeMethods.CloseHandle(hProc);
+                    NativeMethods.PropVariantClear(ref value);
                 }
             }
-
-            var result = (procName, exePath);
-            if (!string.IsNullOrEmpty(procName))
+            finally
             {
-                _processCache[pid] = result;
+                Marshal.ReleaseComObject(store);
             }
-            return result;
         }
 
-        public static void ClearProcessCache()
-        {
-            _processCache.Clear();
-        }
-
-        public static List<RunningWindowInfo> GetOpenWindows(bool includeExePath = false)
+        public static List<RunningWindowInfo> GetOpenWindows()
         {
             var result = new List<RunningWindowInfo>();
             int myPid = Environment.ProcessId;
@@ -509,13 +523,15 @@ namespace Kubo.Services
                 string title = sb.ToString();
 
                 var info = QueryProcessInfo(pid);
+                string windowAppId = GetWindowAppUserModelId(hWnd);
 
                 result.Add(new RunningWindowInfo
                 {
                     Handle = hWnd,
                     ProcessName = info.ProcessName,
                     Title = title,
-                    ExecutablePath = includeExePath ? info.ExePath : string.Empty,
+                    ExecutablePath = info.ExePath,
+                    AppUserModelId = windowAppId.Length > 0 ? windowAppId : info.AppUserModelId,
                     IsMinimized = NativeMethods.IsIconic(hWnd)
                 });
 
@@ -537,11 +553,11 @@ namespace Kubo.Services
             }
 
             bool isWeb = IsWebEntry(app);
-            bool isBrowserProc = expectedProc.Equals("msedge", StringComparison.OrdinalIgnoreCase) ||
-                                 expectedProc.Equals("chrome", StringComparison.OrdinalIgnoreCase) ||
-                                 expectedProc.Equals("brave", StringComparison.OrdinalIgnoreCase) ||
-                                 expectedProc.Equals("firefox", StringComparison.OrdinalIgnoreCase) ||
-                                 expectedProc.Equals("opera", StringComparison.OrdinalIgnoreCase);
+            string expectedAppId = app.Path.StartsWith(AppsFolderPrefix, StringComparison.OrdinalIgnoreCase)
+                ? app.Path.Substring(AppsFolderPrefix.Length)
+                : string.Empty;
+            // Packaged apps ("Family!App") always report their id, so a title that merely mentions them is not a match.
+            bool matchByTitle = !expectedAppId.Contains('!') && (expectedAppId.Length > 0 || app.Path.Contains("://"));
 
             string fallbackToken = !string.IsNullOrWhiteSpace(app.WindowTitleContains)
                 ? app.WindowTitleContains
@@ -562,13 +578,6 @@ namespace Kubo.Services
                 if (!string.IsNullOrWhiteSpace(expectedProc) &&
                     win.ProcessName.Equals(expectedProc, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (isBrowserProc && !string.IsNullOrWhiteSpace(app.WindowTitleContains))
-                    {
-                        if (win.Title.Contains(app.WindowTitleContains, StringComparison.OrdinalIgnoreCase))
-                            return win;
-                        continue;
-                    }
-
                     if (string.IsNullOrWhiteSpace(app.WindowTitleContains) ||
                         win.Title.Contains(app.WindowTitleContains, StringComparison.OrdinalIgnoreCase))
                     {
@@ -576,7 +585,12 @@ namespace Kubo.Services
                     }
                 }
 
-                if (app.Path.StartsWith("shell:AppsFolder\\", StringComparison.OrdinalIgnoreCase) || app.Path.Contains("://"))
+                if (expectedAppId.Length > 0 && win.AppUserModelId.Equals(expectedAppId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return win;
+                }
+
+                if (matchByTitle && !BrowserProcesses.Contains(win.ProcessName))
                 {
                     if (!string.IsNullOrWhiteSpace(fallbackToken) &&
                         (win.Title.Contains(fallbackToken, StringComparison.OrdinalIgnoreCase) ||
@@ -601,7 +615,7 @@ namespace Kubo.Services
                     return false;
                 }
 
-                if (app.Path.StartsWith("shell:AppsFolder\\", StringComparison.OrdinalIgnoreCase))
+                if (app.Path.StartsWith(AppsFolderPrefix, StringComparison.OrdinalIgnoreCase))
                 {
                     Process.Start(new ProcessStartInfo
                     {
@@ -634,6 +648,7 @@ namespace Kubo.Services
                 {
                     FileName = resolved,
                     Arguments = app.Arguments,
+                    WorkingDirectory = Path.GetDirectoryName(resolved) ?? string.Empty,
                     UseShellExecute = true
                 });
                 return true;

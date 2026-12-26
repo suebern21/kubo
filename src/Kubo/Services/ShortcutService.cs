@@ -278,11 +278,7 @@ namespace Kubo.Services
                 Guid iid = NativeMethods.IID_IPropertyStore;
                 NativeMethods.SHGetPropertyStoreFromParsingName(shortcutPath, IntPtr.Zero, 2, ref iid, out var store);
 
-                var key = new NativeMethods.PROPERTYKEY
-                {
-                    fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"),
-                    pid = 5
-                };
+                var key = NativeMethods.PKEY_AppUserModel_ID;
 
                 var pv = new NativeMethods.PROPVARIANT
                 {
