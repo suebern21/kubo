@@ -172,6 +172,20 @@ namespace Kubo.Tests
         }
 
         [Theory]
+        [InlineData("Raft", "steam://rungameid/648800", "javaw", "Minecraft 1.21.5", false)]
+        [InlineData("Raft", "steam://rungameid/648800", "Raft", "Raft", true)]
+        [InlineData("Overwatch®", "steam://rungameid/2357570", "game", "Overwatch® - Menu", true)]
+        [InlineData("Meet", "https://meet.google.com", "chrome", "Meetup - Google Chrome", false)]
+        [InlineData("Disney+", "https://disneyplus.com", "chrome", "Disney+ | Inicio", true)]
+        public void TitleMustContainTheWholeName(string name, string path, string process, string title, bool expected)
+        {
+            var app = new AppEntry { Name = name, Path = path, WindowTitleContains = name };
+            var window = new RunningWindowInfo { ProcessName = process, Title = title };
+
+            Assert.Equal(expected, WindowService.FindRunningWindow(app, new List<RunningWindowInfo> { window }) != null);
+        }
+
+        [Theory]
         [InlineData("Appid: Kubo.TaskbarGroup.ia", true)]
         [InlineData("Appid: Kubo.TaskbarGroup.ia2", false)]
         [InlineData("", false)]

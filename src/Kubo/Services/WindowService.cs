@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using Kubo.Models;
@@ -550,6 +551,10 @@ namespace Kubo.Services
             return result;
         }
 
+        // Whole words only: "Raft" is not "Minecraft".
+        private static bool TitleMentions(string title, string name) =>
+            Regex.IsMatch(title, $@"(?<!\w){Regex.Escape(name.Trim())}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
         public static RunningWindowInfo? FindRunningWindow(AppEntry app, List<RunningWindowInfo> openWindows)
         {
             string expectedProc = app.ProcessName;
@@ -578,7 +583,7 @@ namespace Kubo.Services
                 {
                     if (!string.IsNullOrWhiteSpace(fallbackToken) &&
                         BrowserProcesses.Contains(win.ProcessName) &&
-                        win.Title.Contains(fallbackToken, StringComparison.OrdinalIgnoreCase))
+                        TitleMentions(win.Title, fallbackToken))
                     {
                         return win;
                     }
@@ -603,7 +608,7 @@ namespace Kubo.Services
                 if (matchByTitle && !BrowserProcesses.Contains(win.ProcessName))
                 {
                     if (!string.IsNullOrWhiteSpace(fallbackToken) &&
-                        (win.Title.Contains(fallbackToken, StringComparison.OrdinalIgnoreCase) ||
+                        (TitleMentions(win.Title, fallbackToken) ||
                          win.ProcessName.Equals(fallbackToken.Replace(" ", string.Empty), StringComparison.OrdinalIgnoreCase)))
                     {
                         return win;
