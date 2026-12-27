@@ -2,6 +2,14 @@
 
 Floating taskbar folders for Windows 10 and Windows 11. Group applications, games, and web shortcuts into pinned taskbar icons with live running-state detection, custom themes, and optional taskbar decluttering.
 
+## Download / Descargar
+
+### [⬇ Download Kubo for Windows / Descargar Kubo para Windows](https://github.com/suebern21/kubo/releases/latest)
+
+Open the link and get the `Kubo_Setup` `.exe` file under **Assets**. It is free, and needs neither .NET nor administrator rights. The installer is not signed, so Windows may show a warning: choose **More info**, then **Run anyway**.
+
+Abre el enlace y baja el archivo `.exe` `Kubo_Setup` que está en **Assets**. Es gratis y no necesita .NET ni permisos de administrador. El instalador no está firmado, así que Windows puede mostrar un aviso: pulsa **Más información** y luego **Ejecutar de todas formas**.
+
 ## Features
 
 - **Pinned taskbar folders:** Each folder generates a multi-resolution `.ico` and `.lnk` shortcut that can be pinned directly to the Windows taskbar.
