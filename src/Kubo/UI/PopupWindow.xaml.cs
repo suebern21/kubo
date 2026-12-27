@@ -357,6 +357,11 @@ namespace Kubo.UI
 
             AppsHost.ApplyTemplate();
             AppsScroller.InvalidateMeasure();
+            // Measuring RootGrid directly skips parents that do not know their text changed, which clipped the badge.
+            for (DependencyObject? el = RunningBadgeText; el is UIElement ui && el != RootGrid; el = VisualTreeHelper.GetParent(el))
+            {
+                ui.InvalidateMeasure();
+            }
             RootGrid.InvalidateMeasure();
             RootGrid.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Size desired = RootGrid.DesiredSize;
