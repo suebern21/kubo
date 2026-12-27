@@ -72,7 +72,8 @@ namespace Kubo
                     }
                 },
                 isOpen => Dispatcher.BeginInvoke(new Action(() => _studio?.UpdatePreviewButtonVisual(isOpen))),
-                () => _studio != null && _studio.IsColorPickerOpen);
+                () => _studio != null && _studio.IsColorPickerOpen,
+                OnAppsReordered);
 
             SetupTrayIcon();
 
@@ -283,6 +284,15 @@ namespace Kubo
                 string icoPath = IconForge.BuildGroupIcon(group, KuboConfig.IconsDir);
                 ShortcutService.CreateGroupShortcut(GetShortcutPathForGroup(group), ExePath, group.Id, icoPath);
             }
+        }
+
+        private void OnAppsReordered(GroupConfig group, bool firstAppsChanged)
+        {
+            bool iconChanged = firstAppsChanged && group.IconMode.Equals("Mosaic", StringComparison.OrdinalIgnoreCase);
+            if (iconChanged) group.IconVersion++;
+            _config.Save();
+            OnConfigUpdated(group, iconChanged, iconChanged);
+            _studio?.RefreshAppsOf(group);
         }
 
         private void OnConfigUpdated(GroupConfig? targetGroup, bool iconChanged, bool notifyShell)
@@ -527,6 +537,7 @@ namespace Kubo
         {
             if (!_config.HoverToOpen || _popup == null) return;
             if (_studio != null && _studio.IsActive) return;
+            if (_popup.IsReordering) return;
 
             NativeMethods.GetCursorPos(out var pt);
 

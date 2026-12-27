@@ -493,6 +493,13 @@ namespace Kubo.UI
             if (index >= 0) GroupsList.SelectedIndex = index;
         }
 
+        public void RefreshAppsOf(GroupConfig group)
+        {
+            if (_selectedGroup != group) return;
+            RefreshAppsList();
+            RefreshGroupIconPreview();
+        }
+
         private UIElement BuildGroupListItemContent(GroupConfig g)
         {
             var stack = new StackPanel();

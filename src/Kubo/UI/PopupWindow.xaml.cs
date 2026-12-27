@@ -44,6 +44,7 @@ namespace Kubo.UI
         private readonly Action _onHidden;
         private readonly Action<bool> _onVisibilityChanged;
         private readonly Func<bool> _isColorPickerActive;
+        private readonly Action<GroupConfig, bool> _onAppsReordered;
 
         private GroupConfig? _currentGroup;
         private int _runningCount;
@@ -73,13 +74,15 @@ namespace Kubo.UI
             Action onAppLaunched,
             Action onHidden,
             Action<bool> onVisibilityChanged,
-            Func<bool> isColorPickerActive)
+            Func<bool> isColorPickerActive,
+            Action<GroupConfig, bool> onAppsReordered)
         {
             _onOpenStudio = onOpenStudio;
             _onAppLaunched = onAppLaunched;
             _onHidden = onHidden;
             _onVisibilityChanged = onVisibilityChanged;
             _isColorPickerActive = isColorPickerActive;
+            _onAppsReordered = onAppsReordered;
             InitializeComponent();
 
             // "Minimize all" (Win+M) would otherwise leave the panel open but unreachable.
@@ -117,7 +120,7 @@ namespace Kubo.UI
             }
 
             NativeMethods.GetCursorPos(out var pt);
-            if (_isColorPickerActive() || IsPointInsideCard(pt))
+            if (IsReordering || _isColorPickerActive() || IsPointInsideCard(pt))
             {
                 return;
             }
@@ -214,6 +217,7 @@ namespace Kubo.UI
         {
             try
             {
+                CancelReorder();
                 int seq = ++_showSequence;
 
                 if (previewMode == PopupPreviewMode.AutoLive && _previewMode == PopupPreviewMode.Manual && IsShowingOrAnimating)
@@ -479,6 +483,12 @@ namespace Kubo.UI
             if (_isHiding || !IsVisible || _previewMode != PopupPreviewMode.None)
             {
                 _cursorWatchTimer.Stop();
+                return;
+            }
+
+            if (IsReordering)
+            {
+                _cursorOutsideSince = DateTime.MinValue;
                 return;
             }
 
@@ -888,7 +898,7 @@ namespace Kubo.UI
                 }
             };
 
-            tileBorder.MouseLeftButtonUp += (_, _) =>
+            EnableClickAndReorder(tileBorder, wrapper, new TileInfo(app, scale, translate), () =>
             {
                 if (activeWin != null && NativeMethods.IsWindow(activeWin.Handle))
                 {
@@ -920,7 +930,7 @@ namespace Kubo.UI
                         _onAppLaunched();
                     }
                 });
-            };
+            });
 
             if (animateTile)
             {
@@ -1015,6 +1025,7 @@ namespace Kubo.UI
         public void HideAnimated(bool fromDeactivation = false)
         {
             if (_isHiding || !IsVisible) return;
+            CancelReorder();
             int hideSeq = ++_showSequence;
             _isHiding = true;
             _openedByHover = false;

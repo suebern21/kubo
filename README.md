@@ -14,6 +14,7 @@ Abre el enlace y baja el archivo `.exe` `Kubo_Setup` que está en **Assets**. Es
 
 - **Pinned taskbar folders:** Each folder generates a multi-resolution `.ico` and `.lnk` shortcut that can be pinned directly to the Windows taskbar.
 - **Floating popup panel:** Grid, horizontal, and vertical layouts with smooth animations, hover-to-open, auto-close on cursor leave, and system light/dark theme detection.
+- **Drag to reorder:** Hold an icon inside the popup and drag it to a new place. The order is saved.
 - **Live window controls:** Highlights running apps inside each folder so you can focus, minimize, or close them directly from the popup.
 - **Taskbar decluttering with Alt+Tab bridge:** Optionally hide open folder apps from the taskbar while keeping them accessible via `Alt+Tab`. Hidden windows are restored when Kubo exits, or the next time it starts if it was killed.
 - **Kubo Studio:** Built-in visual editor with live preview, HSV color wheel with recent color history, persistent internal image gallery (`SavedImages`) with rename/delete support, and per-app icon/name customization.

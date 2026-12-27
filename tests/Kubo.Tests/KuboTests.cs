@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Windows;
 using Kubo.Models;
 using Kubo.Services;
+using Kubo.UI;
 using Xunit;
 
 namespace Kubo.Tests
@@ -183,6 +185,18 @@ namespace Kubo.Tests
             var window = new RunningWindowInfo { ProcessName = process, Title = title };
 
             Assert.Equal(expected, WindowService.FindRunningWindow(app, new List<RunningWindowInfo> { window }) != null);
+        }
+
+        [Theory]
+        [InlineData(0, 0, 0)]
+        [InlineData(60, 5, 1)]
+        [InlineData(-500, 90, 2)]
+        [InlineData(900, 900, 3)]
+        public void DraggedIconGoesToTheNearestPlace(double x, double y, int expected)
+        {
+            var slots = new List<Point> { new(0, 0), new(100, 0), new(0, 100), new(100, 100) };
+
+            Assert.Equal(expected, PopupWindow.NearestSlot(slots, new Point(x, y)));
         }
 
         [Theory]
