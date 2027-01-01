@@ -4,7 +4,7 @@ Floating taskbar folders for Windows 10 and Windows 11. Group applications, game
 
 ## Download / Descargar
 
-### [⬇ Download Kubo for Windows / Descargar Kubo para Windows](https://github.com/suebern21/kubo/releases/latest)
+### [⬇ Download Kubo for Windows / Descargar Kubo para Windows](https://github.com/suebrn/kubo/releases/latest)
 
 Open the link and get the `Kubo_Setup` `.exe` file under **Assets**. It is free, and needs neither .NET nor administrator rights. The installer is not signed, so Windows may show a warning: choose **More info**, then **Run anyway**.
 
